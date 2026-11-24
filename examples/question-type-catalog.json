@@ -273,6 +273,59 @@
       ]
     },
     {
+      "name": "table",
+      "questions": [
+        {
+          "id": "table_demo",
+          "type": "table",
+          "title": "Evidence scorecard",
+          "columns": [
+            "Metric",
+            { "label": "Before", "align": "right" },
+            { "label": "After", "align": "right", "highlight": true }
+          ],
+          "rows": [
+            ["P95 latency", "420 ms", { "text": "110 ms", "badge": "-74%", "tone": "positive" }],
+            ["Failed parses", "3 / 12", { "text": "0 / 12", "tone": "positive" }],
+            ["Setup effort", "45 min", "3 min"]
+          ],
+          "caption": "Structured evidence table — themed, accessible, and excluded from the export payload."
+        }
+      ]
+    },
+    {
+      "name": "comparison-cards",
+      "questions": [
+        {
+          "id": "comparison_cards_demo",
+          "type": "comparison-cards",
+          "title": "Before vs. After",
+          "cards": [
+            {
+              "title": "Before",
+              "badge": "Current",
+              "body": "Hand-authored SVG data URIs with manual pixel heights.",
+              "items": [
+                "Breaks if '#' is not escaped as %23",
+                { "label": "Theme sync", "value": "Manual" }
+              ]
+            },
+            {
+              "title": "After",
+              "badge": "Proposed",
+              "highlight": true,
+              "body": "Native themed table and comparison-cards blocks.",
+              "items": [
+                "Responsive grid + accessible table semantics",
+                { "label": "Theme sync", "value": "Automatic" }
+              ]
+            }
+          ],
+          "caption": "Side-by-side comparison cards collapse cleanly to one column on narrow screens."
+        }
+      ]
+    },
+    {
       "name": "multi-branch",
       "questions": [
         {

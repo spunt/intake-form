@@ -5,7 +5,7 @@
 // lines apart from new keys. Since v1.4.0 the format is unambiguous given the
 // spec: every continuation line is indented to the value column, and the
 // recommendation marker sits on the key's own line.
-import { iterQuestions } from './build-form.mjs';
+import { iterQuestions, DISPLAY_TYPES } from './build-form.mjs';
 
 // Mirrors ifbase.js. tools/record-test.mjs fails if the two drift.
 export const SKIP_REASONS = [
@@ -22,7 +22,7 @@ export const CRITIQUE_KINDS = [
 ];
 export const OTHER_VALUE = '__other__';
 
-const NON_ANSWER_TYPES = new Set(['narrative-card', 'embedded-media']);
+const NON_ANSWER_TYPES = DISPLAY_TYPES;
 const EMPTY_VALUES = new Set(['(not answered)', '(none)', '(no file)', '(not ranked)']);
 const BLOCK_HEADER_RE = /^--- (.+?) ---$/;
 const UNTOUCHED_RE = /   \[UNTOUCHED DEFAULT — not confirmed by respondent\]$/;

@@ -124,7 +124,7 @@ The default `--assets inline` embeds `ifbase.css` and `ifbase.js`, so `my-form.h
 
 ## Question types
 
-`radio` · `checkbox` · `text` · `textarea` · `scale` · `slider` · `segmented` · `priority-rank` (drag-reorder) · `file-upload` (base64-embedded) · `narrative-card` (non-input story beat) · `embedded-media` · plus per-option `multi-branch` follow-ups. Every type is demonstrated in [`examples/question-type-catalog.html`](examples/question-type-catalog.html); the full schema and authoring rules are in [`SKILL.md`](SKILL.md).
+`radio` · `checkbox` · `text` · `textarea` · `scale` · `slider` · `segmented` · `priority-rank` (drag-reorder) · `file-upload` (base64-embedded) · `narrative-card` (non-input story beat) · `embedded-media` · `table` (scorecards & matrices) · `comparison-cards` (multi-column comparisons) · plus per-option `multi-branch` follow-ups. Every type is demonstrated in [`examples/question-type-catalog.html`](examples/question-type-catalog.html); the full schema and authoring rules are in [`SKILL.md`](SKILL.md).
 
 ## Quality
 

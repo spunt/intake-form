@@ -1,0 +1,66 @@
+{
+  "title": "Table & Comparison Cards demo",
+  "heading": "Evidence & Trade-offs",
+  "subhead": "Smoke test for native table and comparison-cards display blocks.",
+  "exportTitle": "TABLE COMPARISON DEMO",
+  "sections": [
+    {
+      "name": "Evidence",
+      "questions": [
+        {
+          "id": "evidence_table",
+          "type": "table",
+          "title": "Benchmark scorecard",
+          "columns": [
+            "Metric",
+            { "label": "Baseline", "align": "right" },
+            { "label": "Candidate", "align": "right", "highlight": true }
+          ],
+          "rows": [
+            ["P95 latency", "420 ms", { "text": "110 ms", "badge": "-74%", "tone": "positive" }],
+            ["Parser warnings", "3", { "text": "0", "tone": "positive" }],
+            { "cells": ["Accessibility violations", "0", "0"], "highlight": true }
+          ],
+          "caption": "Measured across 14 runs on the test suite."
+        },
+        {
+          "id": "tradeoff_cards",
+          "type": "comparison-cards",
+          "title": "Before vs. After",
+          "cards": [
+            {
+              "title": "Before",
+              "badge": "Current",
+              "body": "Inline SVG data URIs hand-authored per form.",
+              "items": [
+                "Manual %23 escaping and pixel heights",
+                { "label": "Mobile", "value": "Shrunk text" }
+              ]
+            },
+            {
+              "title": "After",
+              "badge": "Proposed",
+              "highlight": true,
+              "body": "Native themed table and comparison-cards blocks.",
+              "items": [
+                "Uses theme tokens automatically",
+                { "label": "Mobile", "value": "Responsive" }
+              ]
+            }
+          ],
+          "caption": "Both blocks stay out of the export payload."
+        },
+        {
+          "id": "verdict",
+          "type": "segmented",
+          "label": "Ready to ship?",
+          "commentary": false,
+          "options": [
+            { "value": "ship", "label": "Ship it" },
+            { "value": "hold", "label": "Hold" }
+          ]
+        }
+      ]
+    }
+  ]
+}

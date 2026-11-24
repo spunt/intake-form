@@ -12,7 +12,7 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { homedir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
-import { SKILL_ROOT, FORM_ID_RE } from './build-form.mjs';
+import { SKILL_ROOT, FORM_ID_RE, DISPLAY_TYPES } from './build-form.mjs';
 import { parseExport, OTHER_VALUE, SKIP_REASONS, CRITIQUE_KINDS } from './parse-export.mjs';
 
 export const RECORD_SCRIPT = join(SKILL_ROOT, 'tools', 'record.mjs');
@@ -194,7 +194,7 @@ function countQuestions(spec) {
   let n = 0;
   for (const sec of spec.sections || []) {
     for (const q of sec.questions || []) {
-      if (q && q.type !== 'narrative-card' && q.type !== 'embedded-media') n++;
+      if (q && !DISPLAY_TYPES.has(q.type)) n++;
     }
   }
   return n;

@@ -18,7 +18,7 @@ import { chromium } from 'playwright';
 import { readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { loadSpec, writeFormFile, specBasename, SKILL_ROOT } from './lib/build-form.mjs';
+import { loadSpec, writeFormFile, specBasename, SKILL_ROOT, DISPLAY_TYPES } from './lib/build-form.mjs';
 
 const CSS_ESCAPE = (s) => s.replace(/["\\]/g, '\\$&');
 
@@ -94,7 +94,7 @@ const tmpName = `reach-${specBasename(specPath)}`;
 const { path: formPath } = await writeFormFile(spec, { tmpName });
 
 const specQuestions = spec.sections.flatMap((s) => s.questions);
-const displayTypes = new Set(['narrative-card', 'embedded-media']);
+const displayTypes = DISPLAY_TYPES;
 const OTHER_VALUE = '__other__';
 const otherEligible = (q) => ['radio', 'checkbox', 'segmented'].includes(q.type) &&
   q.other !== false && !(spec.other === false && q.other !== true) &&

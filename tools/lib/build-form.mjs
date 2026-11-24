@@ -114,10 +114,15 @@ export async function validateTheme(theme) {
   return { ok: errors.length === 0, errors };
 }
 
+export const DISPLAY_TYPES = new Set([
+  'narrative-card', 'embedded-media', 'table', 'comparison-cards',
+]);
 const KNOWN_TYPES = new Set([
   'radio', 'checkbox', 'text', 'textarea', 'scale', 'segmented', 'slider',
-  'priority-rank', 'narrative-card', 'embedded-media', 'file-upload',
+  'priority-rank', 'file-upload', ...DISPLAY_TYPES,
 ]);
+const TABLE_ALIGNS = new Set(['left', 'center', 'right']);
+const TABLE_TONES = new Set(['positive', 'warning', 'danger', 'muted']);
 const OPTION_TYPES = new Set(['radio', 'checkbox', 'segmented']);
 const CONFIDENCE_LEVELS = new Set(['high', 'medium', 'low']);
 const RECOMMENDATION_KEYS = new Set(['value', 'confidence', 'because', 'risk']);
@@ -244,6 +249,65 @@ export function validateSpec(spec) {
     }
     if (q.type === 'scale' && !Array.isArray(q.options) && !Array.isArray(q.labels) && !Array.isArray(q.anchors)) {
       errors.push(`${where}: scale requires options, labels, or anchors`);
+    }
+    if (q.type === 'table') {
+      if (!Array.isArray(q.columns) || q.columns.length === 0) {
+        errors.push(`${where}: table requires a non-empty columns array`);
+      } else {
+        q.columns.forEach((col, ci) => {
+          if (typeof col === 'string') {
+            if (!col.trim()) errors.push(`${where}: table columns[${ci}] must be a non-empty string`);
+          } else if (col && typeof col === 'object' && !Array.isArray(col)) {
+            if (typeof col.label !== 'string' || !col.label.trim()) {
+              errors.push(`${where}: table columns[${ci}].label must be a non-empty string`);
+            }
+            if ('align' in col && !TABLE_ALIGNS.has(col.align)) {
+              errors.push(`${where}: table columns[${ci}].align must be left|center|right, got ${JSON.stringify(col.align)}`);
+            }
+          } else {
+            errors.push(`${where}: table columns[${ci}] must be a string or { label, align?, highlight? }`);
+          }
+        });
+      }
+      if (!Array.isArray(q.rows) || q.rows.length === 0) {
+        errors.push(`${where}: table requires a non-empty rows array`);
+      } else {
+        const colCount = Array.isArray(q.columns) ? q.columns.length : 0;
+        q.rows.forEach((row, ri) => {
+          const isObj = row && typeof row === 'object' && !Array.isArray(row);
+          const cells = isObj ? row.cells : row;
+          if (!Array.isArray(cells) || cells.length === 0) {
+            errors.push(`${where}: table rows[${ri}] must be a non-empty array of cells or { cells, highlight? }`);
+            return;
+          }
+          if (colCount && cells.length !== colCount) {
+            errors.push(`${where}: table rows[${ri}] has ${cells.length} cell(s) but columns has ${colCount}`);
+          }
+          cells.forEach((cell, ci) => {
+            if (cell && typeof cell === 'object' && !Array.isArray(cell) && 'tone' in cell && !TABLE_TONES.has(cell.tone)) {
+              errors.push(`${where}: table rows[${ri}][${ci}].tone must be positive|warning|danger|muted, got ${JSON.stringify(cell.tone)}`);
+            }
+          });
+        });
+      }
+    }
+    if (q.type === 'comparison-cards') {
+      if (!Array.isArray(q.cards) || q.cards.length === 0) {
+        errors.push(`${where}: comparison-cards requires a non-empty cards array`);
+      } else {
+        q.cards.forEach((card, ci) => {
+          if (!card || typeof card !== 'object' || Array.isArray(card)) {
+            errors.push(`${where}: comparison-cards cards[${ci}] must be an object`);
+            return;
+          }
+          if (typeof card.title !== 'string' || !card.title.trim()) {
+            errors.push(`${where}: comparison-cards cards[${ci}].title must be a non-empty string`);
+          }
+          if ('items' in card && !Array.isArray(card.items)) {
+            errors.push(`${where}: comparison-cards cards[${ci}].items must be an array`);
+          }
+        });
+      }
     }
     if (Array.isArray(q.options)) {
       for (const opt of q.options) {

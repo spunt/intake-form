@@ -671,6 +671,142 @@ video.embedded-media-asset { width: 100%; max-height: 360px; }
   font-style: italic;
 }
 
+/* Data Table (non-input scorecard / structured table) */
+.data-table-block { margin: 0 0 var(--if-space-2); padding: 0; border: none; }
+.data-table-title {
+  font-size: var(--if-text-base); font-weight: var(--if-weight-semibold);
+  color: var(--if-color-text); margin-bottom: var(--if-space-2); line-height: var(--if-leading-snug);
+}
+.data-table-scroll {
+  width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--if-color-border); border-radius: var(--if-radius-sm);
+  background: var(--if-color-surface);
+}
+.data-table-scroll:focus-visible { outline: 2px solid var(--if-color-accent); outline-offset: 2px; }
+.data-table {
+  width: 100%; border-collapse: collapse;
+  font-size: var(--if-text-sm); line-height: var(--if-leading-normal);
+  color: var(--if-color-text);
+}
+.data-table th,
+.data-table td {
+  padding: calc(var(--if-space-2) * var(--if-density)) calc(var(--if-space-3) * var(--if-density));
+  text-align: left; vertical-align: top;
+  border-bottom: 1px solid var(--if-color-border);
+}
+.data-table thead th {
+  background: var(--if-color-surface-soft);
+  color: var(--if-color-text);
+  font-size: var(--if-text-xs); font-weight: var(--if-weight-semibold);
+  letter-spacing: 0.03em; text-transform: uppercase;
+  border-bottom: 1px solid var(--if-color-border-strong);
+  white-space: nowrap;
+}
+.data-table tbody th {
+  font-weight: var(--if-weight-semibold);
+  color: var(--if-color-text);
+}
+.data-table tbody tr:last-child th,
+.data-table tbody tr:last-child td { border-bottom: none; }
+.data-table tbody tr.is-highlight th,
+.data-table tbody tr.is-highlight td,
+.data-table th.is-highlight,
+.data-table td.is-highlight {
+  background: var(--if-color-accent-soft);
+}
+.data-table .align-center { text-align: center; }
+.data-table .align-right { text-align: right; font-variant-numeric: tabular-nums; }
+.data-table-badge {
+  display: inline-block; margin-left: 6px;
+  padding: 1px 6px; border-radius: var(--if-radius-xs);
+  font-size: 10px; font-weight: var(--if-weight-semibold);
+  letter-spacing: 0.03em; vertical-align: baseline;
+  color: var(--if-color-accent); background: var(--if-color-accent-soft);
+  border: 1px solid var(--if-color-accent-border);
+}
+.data-table td.tone-positive,
+.data-table th.tone-positive { box-shadow: inset 3px 0 0 var(--if-color-success); }
+.data-table td.tone-warning,
+.data-table th.tone-warning  { box-shadow: inset 3px 0 0 var(--if-color-warning); }
+.data-table td.tone-danger,
+.data-table th.tone-danger   { box-shadow: inset 3px 0 0 var(--if-color-danger); }
+.data-table td.tone-muted,
+.data-table th.tone-muted    { color: var(--if-color-text-muted); }
+.data-table-caption {
+  margin-top: var(--if-space-2); font-size: var(--if-text-sm);
+  color: var(--if-color-text-muted); font-style: italic; line-height: var(--if-leading-normal);
+}
+
+/* Comparison Cards (non-input multi-column comparison) */
+.comparison-block { margin: 0 0 var(--if-space-2); }
+.comparison-title {
+  font-size: var(--if-text-base); font-weight: var(--if-weight-semibold);
+  color: var(--if-color-text); margin-bottom: var(--if-space-2); line-height: var(--if-leading-snug);
+}
+.comparison-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: calc(var(--if-space-3) * var(--if-density));
+}
+.comparison-card {
+  display: flex; flex-direction: column; gap: var(--if-space-2);
+  padding: calc(var(--if-space-3) * var(--if-density)) calc(var(--if-space-4) * var(--if-density));
+  background: var(--if-color-surface-soft);
+  border: 1px solid var(--if-color-border);
+  border-radius: var(--if-radius-sm);
+  min-width: 0;
+}
+.comparison-card.is-highlighted {
+  background: var(--if-color-accent-soft);
+  border-color: var(--if-color-accent);
+}
+.comparison-card-head {
+  display: flex; align-items: baseline; justify-content: space-between;
+  gap: var(--if-space-2); flex-wrap: wrap;
+}
+.comparison-card-title {
+  font-size: var(--if-text-base); font-weight: var(--if-weight-semibold);
+  color: var(--if-color-text); line-height: var(--if-leading-snug);
+}
+.comparison-card-badge {
+  font-size: 10px; font-weight: var(--if-weight-bold);
+  letter-spacing: 0.05em; text-transform: uppercase;
+  padding: 2px 6px; border-radius: var(--if-radius-xs);
+  color: var(--if-color-accent); background: var(--if-color-surface);
+  border: 1px solid var(--if-color-accent-border);
+  white-space: nowrap;
+}
+.comparison-card-body {
+  font-size: var(--if-text-sm); color: var(--if-color-text); line-height: var(--if-leading-normal);
+}
+.comparison-card-list {
+  list-style: none; margin: 0; padding: 0;
+  display: flex; flex-direction: column; gap: 6px;
+  font-size: var(--if-text-sm); color: var(--if-color-text); line-height: var(--if-leading-normal);
+}
+.comparison-card-list li {
+  padding-left: 12px; position: relative;
+}
+.comparison-card-list li::before {
+  content: '·'; position: absolute; left: 2px; top: 0;
+  color: var(--if-color-text-muted); font-weight: var(--if-weight-bold);
+}
+.comparison-card-list li.is-kv {
+  padding-left: 0; display: flex; justify-content: space-between;
+  gap: var(--if-space-2); padding-top: 4px;
+  border-top: 1px solid var(--if-color-border);
+}
+.comparison-card-list li.is-kv::before { content: none; }
+.comparison-kv-label { color: var(--if-color-text-muted); font-size: var(--if-text-xs); }
+.comparison-kv-value { color: var(--if-color-text); font-weight: var(--if-weight-medium); text-align: right; }
+.comparison-caption {
+  margin-top: var(--if-space-2); font-size: var(--if-text-sm);
+  color: var(--if-color-text-muted); font-style: italic; line-height: var(--if-leading-normal);
+}
+@media (max-width: 560px) {
+  .comparison-grid { grid-template-columns: 1fr; }
+}
+
 .conditional { display: none; }
 .conditional.visible { display: block; margin-top: 8px; }
 .other-field { margin-top: 6px; display: none; }
@@ -1267,6 +1403,91 @@ video.embedded-media-asset { width: 100%; max-height: 360px; }
       ]
     },
     {
+      "name": "table",
+      "questions": [
+        {
+          "id": "table_demo",
+          "type": "table",
+          "title": "Evidence scorecard",
+          "columns": [
+            "Metric",
+            {
+              "label": "Before",
+              "align": "right"
+            },
+            {
+              "label": "After",
+              "align": "right",
+              "highlight": true
+            }
+          ],
+          "rows": [
+            [
+              "P95 latency",
+              "420 ms",
+              {
+                "text": "110 ms",
+                "badge": "-74%",
+                "tone": "positive"
+              }
+            ],
+            [
+              "Failed parses",
+              "3 / 12",
+              {
+                "text": "0 / 12",
+                "tone": "positive"
+              }
+            ],
+            [
+              "Setup effort",
+              "45 min",
+              "3 min"
+            ]
+          ],
+          "caption": "Structured evidence table — themed, accessible, and excluded from the export payload."
+        }
+      ]
+    },
+    {
+      "name": "comparison-cards",
+      "questions": [
+        {
+          "id": "comparison_cards_demo",
+          "type": "comparison-cards",
+          "title": "Before vs. After",
+          "cards": [
+            {
+              "title": "Before",
+              "badge": "Current",
+              "body": "Hand-authored SVG data URIs with manual pixel heights.",
+              "items": [
+                "Breaks if '#' is not escaped as %23",
+                {
+                  "label": "Theme sync",
+                  "value": "Manual"
+                }
+              ]
+            },
+            {
+              "title": "After",
+              "badge": "Proposed",
+              "highlight": true,
+              "body": "Native themed table and comparison-cards blocks.",
+              "items": [
+                "Responsive grid + accessible table semantics",
+                {
+                  "label": "Theme sync",
+                  "value": "Automatic"
+                }
+              ]
+            }
+          ],
+          "caption": "Side-by-side comparison cards collapse cleanly to one column on narrow screens."
+        }
+      ]
+    },
+    {
       "name": "multi-branch",
       "questions": [
         {
@@ -1409,6 +1630,16 @@ video.embedded-media-asset { width: 100%; max-height: 360px; }
     { value: 'missing_topic',   label: 'Missing the real question' },
     { value: 'irrelevant',      label: 'Not relevant to this work' }
   ];
+
+  // Non-input display blocks: rendered in the flow and listed in the TOC, but
+  // excluded from answer counts, review rows, and export payloads.
+  var DISPLAY_TYPES = {
+    'narrative-card': true,
+    'embedded-media': true,
+    'table': true,
+    'comparison-cards': true
+  };
+  function isDisplayType(type) { return !!DISPLAY_TYPES[type]; }
 
   // ── Entry point ──
   document.addEventListener('DOMContentLoaded', function () {
@@ -1771,7 +2002,7 @@ video.embedded-media-asset { width: 100%; max-height: 360px; }
     wrap.dataset.questionId = q.id;
     wrap.dataset.layout = layoutPrefix;
 
-    var isDisplay = q.type === 'narrative-card' || q.type === 'embedded-media';
+    var isDisplay = isDisplayType(q.type);
     // Start with why: the reader learns why the decision matters before being asked
     // to make it, and before any mechanics.
     if (q.why && !isDisplay) wrap.appendChild(buildWhy(q.why));
@@ -1817,6 +2048,8 @@ video.embedded-media-asset { width: 100%; max-height: 360px; }
       case 'file-upload':   body = buildFileUpload(q, layoutPrefix); break;
       case 'narrative-card':   body = buildNarrativeCard(q); break;
       case 'embedded-media':   body = buildEmbeddedMedia(q); break;
+      case 'table':            body = buildTable(q); break;
+      case 'comparison-cards': body = buildComparisonCards(q); break;
       case 'priority-rank': body = buildPriorityRank(q, layoutPrefix); break;
       default:
         body = document.createElement('div');
@@ -1871,7 +2104,7 @@ video.embedded-media-asset { width: 100%; max-height: 360px; }
 
   // ── Commentary (auto-attached to non-open-ended questions) ──
   function shouldAddCommentary(q) {
-    if (q.type === 'text' || q.type === 'textarea' || q.type === 'narrative-card' || q.type === 'embedded-media') return false;
+    if (q.type === 'text' || q.type === 'textarea' || isDisplayType(q.type)) return false;
     if (q.commentary === false) return false;
     if (SPEC && SPEC.commentary === false && q.commentary !== true) return false;
     return true;
@@ -2376,6 +2609,168 @@ video.embedded-media-asset { width: 100%; max-height: 360px; }
       fig.appendChild(cap);
     }
     return fig;
+  }
+
+  // ── Table (non-input scorecard / structured comparison) ──
+  function buildTable(q) {
+    var fig = document.createElement('figure');
+    fig.className = 'data-table-block';
+    if (q.title) {
+      var title = document.createElement('div');
+      title.className = 'data-table-title';
+      title.textContent = q.title;
+      fig.appendChild(title);
+    }
+    var cols = Array.isArray(q.columns) ? q.columns : [];
+    var rows = Array.isArray(q.rows) ? q.rows : [];
+    var scroll = document.createElement('div');
+    scroll.className = 'data-table-scroll';
+    scroll.tabIndex = 0;
+    scroll.setAttribute('role', 'region');
+    scroll.setAttribute('aria-label', q.title || q.caption || 'Data table');
+
+    var tbl = document.createElement('table');
+    tbl.className = 'data-table';
+
+    if (cols.length) {
+      var thead = document.createElement('thead');
+      var tr = document.createElement('tr');
+      cols.forEach(function (col) {
+        var c = (col && typeof col === 'object') ? col : { label: String(col == null ? '' : col) };
+        var th = document.createElement('th');
+        th.scope = 'col';
+        th.textContent = c.label || '';
+        if (c.align === 'center' || c.align === 'right') th.classList.add('align-' + c.align);
+        if (c.highlight) th.classList.add('is-highlight');
+        tr.appendChild(th);
+      });
+      thead.appendChild(tr);
+      tbl.appendChild(thead);
+    }
+
+    var tbody = document.createElement('tbody');
+    rows.forEach(function (row) {
+      var isObj = row && typeof row === 'object' && !Array.isArray(row);
+      var cells = isObj ? (Array.isArray(row.cells) ? row.cells : []) : (Array.isArray(row) ? row : []);
+      var tr = document.createElement('tr');
+      if (isObj && row.highlight) tr.classList.add('is-highlight');
+      cells.forEach(function (cell, idx) {
+        var col = cols[idx];
+        var colObj = (col && typeof col === 'object') ? col : {};
+        var td = document.createElement(idx === 0 ? 'th' : 'td');
+        if (idx === 0) td.scope = 'row';
+        if (colObj.align === 'center' || colObj.align === 'right') td.classList.add('align-' + colObj.align);
+        if (colObj.highlight) td.classList.add('is-highlight');
+
+        if (cell && typeof cell === 'object') {
+          var txt = document.createElement('span');
+          txt.textContent = cell.text != null ? String(cell.text) : '';
+          td.appendChild(txt);
+          if (cell.badge) {
+            var badge = document.createElement('span');
+            badge.className = 'data-table-badge' + (cell.tone ? ' tone-' + cell.tone : '');
+            badge.textContent = String(cell.badge);
+            td.appendChild(badge);
+          }
+          if (cell.tone) td.classList.add('tone-' + cell.tone);
+        } else {
+          td.textContent = cell != null ? String(cell) : '';
+        }
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    });
+    tbl.appendChild(tbody);
+    scroll.appendChild(tbl);
+    fig.appendChild(scroll);
+
+    if (q.caption) {
+      var cap = document.createElement('figcaption');
+      cap.className = 'data-table-caption';
+      cap.textContent = q.caption;
+      fig.appendChild(cap);
+    }
+    return fig;
+  }
+
+  // ── Comparison Cards (non-input multi-column comparison) ──
+  function buildComparisonCards(q) {
+    var wrap = document.createElement('div');
+    wrap.className = 'comparison-block';
+    wrap.setAttribute('role', 'region');
+    wrap.setAttribute('aria-label', q.title || q.caption || 'Comparison');
+
+    if (q.title) {
+      var title = document.createElement('div');
+      title.className = 'comparison-title';
+      title.textContent = q.title;
+      wrap.appendChild(title);
+    }
+
+    var grid = document.createElement('div');
+    grid.className = 'comparison-grid';
+    var cards = Array.isArray(q.cards) ? q.cards : [];
+    cards.forEach(function (card) {
+      if (!card || typeof card !== 'object') return;
+      var el = document.createElement('div');
+      el.className = 'comparison-card' + (card.highlight ? ' is-highlighted' : '');
+
+      var head = document.createElement('div');
+      head.className = 'comparison-card-head';
+      var hTitle = document.createElement('div');
+      hTitle.className = 'comparison-card-title';
+      hTitle.textContent = card.title || '';
+      head.appendChild(hTitle);
+      if (card.badge) {
+        var badge = document.createElement('span');
+        badge.className = 'comparison-card-badge';
+        badge.textContent = card.badge;
+        head.appendChild(badge);
+      }
+      el.appendChild(head);
+
+      if (card.body) {
+        var body = document.createElement('p');
+        body.className = 'comparison-card-body';
+        body.textContent = card.body;
+        el.appendChild(body);
+      }
+
+      if (Array.isArray(card.items) && card.items.length) {
+        var ul = document.createElement('ul');
+        ul.className = 'comparison-card-list';
+        card.items.forEach(function (item) {
+          var li = document.createElement('li');
+          if (item && typeof item === 'object' && ('label' in item || 'value' in item)) {
+            li.className = 'is-kv';
+            if (item.label) {
+              var k = document.createElement('span');
+              k.className = 'comparison-kv-label';
+              k.textContent = String(item.label);
+              li.appendChild(k);
+            }
+            var v = document.createElement('span');
+            v.className = 'comparison-kv-value';
+            v.textContent = item.value != null ? String(item.value) : '';
+            li.appendChild(v);
+          } else {
+            li.textContent = item != null ? String(item) : '';
+          }
+          ul.appendChild(li);
+        });
+        el.appendChild(ul);
+      }
+      grid.appendChild(el);
+    });
+    wrap.appendChild(grid);
+
+    if (q.caption) {
+      var cap = document.createElement('div');
+      cap.className = 'comparison-caption';
+      cap.textContent = q.caption;
+      wrap.appendChild(cap);
+    }
+    return wrap;
   }
 
   // ── File Upload ──
@@ -3011,7 +3406,7 @@ video.embedded-media-asset { width: 100%; max-height: 360px; }
     var stepIdx = 0;
     SPEC.sections.forEach(function (sec) {
       var inputs = sec.questions.filter(function (q) {
-        return q.type !== 'narrative-card' && q.type !== 'embedded-media';
+        return !isDisplayType(q.type);
       });
       var done = inputs.filter(function (q) { return questionStatus(q) !== 'unanswered'; }).length;
 
@@ -3034,12 +3429,11 @@ video.embedded-media-asset { width: 100%; max-height: 360px; }
         stepIdx++;
         var myStep = stepIdx;
 
-        // Display-only types (narrative-card, embedded-media) are steps the reader
-        // passes through but cannot answer, so they carry no status and are excluded
-        // from the section's done/total count. They still get a TOC entry: without
-        // one they are reachable only by clicking Next past every question, which
-        // made them effectively invisible.
-        if (q.type === 'narrative-card' || q.type === 'embedded-media') {
+        // Display-only types (narrative-card, embedded-media, table, comparison-cards)
+        // are steps the reader passes through but cannot answer, so they carry no
+        // status and are excluded from the section's done/total count. They still get
+        // a TOC entry so they are reachable directly from the sidebar.
+        if (isDisplayType(q.type)) {
           var dItem = document.createElement('button');
           dItem.type = 'button';
           dItem.className = 'toc-item is-display'
@@ -3048,17 +3442,16 @@ video.embedded-media-asset { width: 100%; max-height: 360px; }
 
           var dMark = document.createElement('span');
           dMark.className = 'toc-mark';
-          dMark.textContent = q.type === 'embedded-media' ? '▣' : '▤';
+          var displayMarks = { 'embedded-media': '▣', 'table': '▦', 'comparison-cards': '▥' };
+          dMark.textContent = displayMarks[q.type] || '▤';
           dMark.setAttribute('aria-hidden', 'true');
           dItem.appendChild(dMark);
 
-          // embedded-media carries no label/title — its human-readable text is the
-          // caption or the image alt. Fall through those before the id, which is a
-          // developer identifier and should never surface in the nav.
           var dTxt = document.createElement('span');
           dTxt.className = 'toc-item-label';
+          var displayFallbacks = { 'embedded-media': 'Reference image', 'table': 'Table', 'comparison-cards': 'Comparison' };
           dTxt.textContent = q.tocLabel || q.label || q.title || q.caption || q.alt
-            || (q.type === 'embedded-media' ? 'Reference image' : 'Context');
+            || displayFallbacks[q.type] || 'Context';
           dItem.appendChild(dTxt);
 
           var dSr = document.createElement('span');
@@ -3447,7 +3840,7 @@ video.embedded-media-asset { width: 100%; max-height: 360px; }
   }
 
   function initStateFromQuestion(q) {
-    if (q.type === 'narrative-card' || q.type === 'embedded-media') return;
+    if (isDisplayType(q.type)) return;
     // Closed-choice types start EMPTY regardless of spec defaults (R1). Pre-selecting
     // an answer anchors the respondent and makes an unreviewed default look endorsed.
     // options[].selected and default are deliberately ignored for radio/checkbox/
@@ -3564,7 +3957,7 @@ video.embedded-media-asset { width: 100%; max-height: 360px; }
     SPEC.sections.forEach(function (sec) {
       sec.questions.forEach(function (q) {
         stepIdx++;
-        if (q.type === 'narrative-card' || q.type === 'embedded-media') return;
+        if (isDisplayType(q.type)) return;
         var shown = skipped[q.id] ? '(skipped)' : displayValue(q);
         // Jump-to-edit: the review list is only useful if it affords correction.
         reviewRow(c, q.label || q.id, shown, stepIdx);
@@ -3602,7 +3995,7 @@ video.embedded-media-asset { width: 100%; max-height: 360px; }
     var keyWidth = 16;
     SPEC.sections.forEach(function (sec) {
       sec.questions.forEach(function (q) {
-        if (q.type === 'narrative-card' || q.type === 'embedded-media') return;
+        if (isDisplayType(q.type)) return;
         var k = (q.exportKey || q.id).toUpperCase();
         keyWidth = Math.max(keyWidth, k.length + 7);
       });
@@ -3657,7 +4050,7 @@ video.embedded-media-asset { width: 100%; max-height: 360px; }
 
     SPEC.sections.forEach(function (sec) {
       sec.questions.forEach(function (q) {
-        if (q.type === 'narrative-card' || q.type === 'embedded-media') return;
+        if (isDisplayType(q.type)) return;
         var keyBase = (q.exportKey || q.id).toUpperCase();
         if (skipped[q.id]) {
           var reason = skipped[q.id].reason;

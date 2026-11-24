@@ -47,6 +47,16 @@
     { value: 'irrelevant',      label: 'Not relevant to this work' }
   ];
 
+  // Non-input display blocks: rendered in the flow and listed in the TOC, but
+  // excluded from answer counts, review rows, and export payloads.
+  var DISPLAY_TYPES = {
+    'narrative-card': true,
+    'embedded-media': true,
+    'table': true,
+    'comparison-cards': true
+  };
+  function isDisplayType(type) { return !!DISPLAY_TYPES[type]; }
+
   // ── Entry point ──
   document.addEventListener('DOMContentLoaded', function () {
     var specEl = document.getElementById('form-spec');
@@ -408,7 +418,7 @@
     wrap.dataset.questionId = q.id;
     wrap.dataset.layout = layoutPrefix;
 
-    var isDisplay = q.type === 'narrative-card' || q.type === 'embedded-media';
+    var isDisplay = isDisplayType(q.type);
     // Start with why: the reader learns why the decision matters before being asked
     // to make it, and before any mechanics.
     if (q.why && !isDisplay) wrap.appendChild(buildWhy(q.why));
@@ -454,6 +464,8 @@
       case 'file-upload':   body = buildFileUpload(q, layoutPrefix); break;
       case 'narrative-card':   body = buildNarrativeCard(q); break;
       case 'embedded-media':   body = buildEmbeddedMedia(q); break;
+      case 'table':            body = buildTable(q); break;
+      case 'comparison-cards': body = buildComparisonCards(q); break;
       case 'priority-rank': body = buildPriorityRank(q, layoutPrefix); break;
       default:
         body = document.createElement('div');
@@ -508,7 +520,7 @@
 
   // ── Commentary (auto-attached to non-open-ended questions) ──
   function shouldAddCommentary(q) {
-    if (q.type === 'text' || q.type === 'textarea' || q.type === 'narrative-card' || q.type === 'embedded-media') return false;
+    if (q.type === 'text' || q.type === 'textarea' || isDisplayType(q.type)) return false;
     if (q.commentary === false) return false;
     if (SPEC && SPEC.commentary === false && q.commentary !== true) return false;
     return true;
@@ -1013,6 +1025,168 @@
       fig.appendChild(cap);
     }
     return fig;
+  }
+
+  // ── Table (non-input scorecard / structured comparison) ──
+  function buildTable(q) {
+    var fig = document.createElement('figure');
+    fig.className = 'data-table-block';
+    if (q.title) {
+      var title = document.createElement('div');
+      title.className = 'data-table-title';
+      title.textContent = q.title;
+      fig.appendChild(title);
+    }
+    var cols = Array.isArray(q.columns) ? q.columns : [];
+    var rows = Array.isArray(q.rows) ? q.rows : [];
+    var scroll = document.createElement('div');
+    scroll.className = 'data-table-scroll';
+    scroll.tabIndex = 0;
+    scroll.setAttribute('role', 'region');
+    scroll.setAttribute('aria-label', q.title || q.caption || 'Data table');
+
+    var tbl = document.createElement('table');
+    tbl.className = 'data-table';
+
+    if (cols.length) {
+      var thead = document.createElement('thead');
+      var tr = document.createElement('tr');
+      cols.forEach(function (col) {
+        var c = (col && typeof col === 'object') ? col : { label: String(col == null ? '' : col) };
+        var th = document.createElement('th');
+        th.scope = 'col';
+        th.textContent = c.label || '';
+        if (c.align === 'center' || c.align === 'right') th.classList.add('align-' + c.align);
+        if (c.highlight) th.classList.add('is-highlight');
+        tr.appendChild(th);
+      });
+      thead.appendChild(tr);
+      tbl.appendChild(thead);
+    }
+
+    var tbody = document.createElement('tbody');
+    rows.forEach(function (row) {
+      var isObj = row && typeof row === 'object' && !Array.isArray(row);
+      var cells = isObj ? (Array.isArray(row.cells) ? row.cells : []) : (Array.isArray(row) ? row : []);
+      var tr = document.createElement('tr');
+      if (isObj && row.highlight) tr.classList.add('is-highlight');
+      cells.forEach(function (cell, idx) {
+        var col = cols[idx];
+        var colObj = (col && typeof col === 'object') ? col : {};
+        var td = document.createElement(idx === 0 ? 'th' : 'td');
+        if (idx === 0) td.scope = 'row';
+        if (colObj.align === 'center' || colObj.align === 'right') td.classList.add('align-' + colObj.align);
+        if (colObj.highlight) td.classList.add('is-highlight');
+
+        if (cell && typeof cell === 'object') {
+          var txt = document.createElement('span');
+          txt.textContent = cell.text != null ? String(cell.text) : '';
+          td.appendChild(txt);
+          if (cell.badge) {
+            var badge = document.createElement('span');
+            badge.className = 'data-table-badge' + (cell.tone ? ' tone-' + cell.tone : '');
+            badge.textContent = String(cell.badge);
+            td.appendChild(badge);
+          }
+          if (cell.tone) td.classList.add('tone-' + cell.tone);
+        } else {
+          td.textContent = cell != null ? String(cell) : '';
+        }
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    });
+    tbl.appendChild(tbody);
+    scroll.appendChild(tbl);
+    fig.appendChild(scroll);
+
+    if (q.caption) {
+      var cap = document.createElement('figcaption');
+      cap.className = 'data-table-caption';
+      cap.textContent = q.caption;
+      fig.appendChild(cap);
+    }
+    return fig;
+  }
+
+  // ── Comparison Cards (non-input multi-column comparison) ──
+  function buildComparisonCards(q) {
+    var wrap = document.createElement('div');
+    wrap.className = 'comparison-block';
+    wrap.setAttribute('role', 'region');
+    wrap.setAttribute('aria-label', q.title || q.caption || 'Comparison');
+
+    if (q.title) {
+      var title = document.createElement('div');
+      title.className = 'comparison-title';
+      title.textContent = q.title;
+      wrap.appendChild(title);
+    }
+
+    var grid = document.createElement('div');
+    grid.className = 'comparison-grid';
+    var cards = Array.isArray(q.cards) ? q.cards : [];
+    cards.forEach(function (card) {
+      if (!card || typeof card !== 'object') return;
+      var el = document.createElement('div');
+      el.className = 'comparison-card' + (card.highlight ? ' is-highlighted' : '');
+
+      var head = document.createElement('div');
+      head.className = 'comparison-card-head';
+      var hTitle = document.createElement('div');
+      hTitle.className = 'comparison-card-title';
+      hTitle.textContent = card.title || '';
+      head.appendChild(hTitle);
+      if (card.badge) {
+        var badge = document.createElement('span');
+        badge.className = 'comparison-card-badge';
+        badge.textContent = card.badge;
+        head.appendChild(badge);
+      }
+      el.appendChild(head);
+
+      if (card.body) {
+        var body = document.createElement('p');
+        body.className = 'comparison-card-body';
+        body.textContent = card.body;
+        el.appendChild(body);
+      }
+
+      if (Array.isArray(card.items) && card.items.length) {
+        var ul = document.createElement('ul');
+        ul.className = 'comparison-card-list';
+        card.items.forEach(function (item) {
+          var li = document.createElement('li');
+          if (item && typeof item === 'object' && ('label' in item || 'value' in item)) {
+            li.className = 'is-kv';
+            if (item.label) {
+              var k = document.createElement('span');
+              k.className = 'comparison-kv-label';
+              k.textContent = String(item.label);
+              li.appendChild(k);
+            }
+            var v = document.createElement('span');
+            v.className = 'comparison-kv-value';
+            v.textContent = item.value != null ? String(item.value) : '';
+            li.appendChild(v);
+          } else {
+            li.textContent = item != null ? String(item) : '';
+          }
+          ul.appendChild(li);
+        });
+        el.appendChild(ul);
+      }
+      grid.appendChild(el);
+    });
+    wrap.appendChild(grid);
+
+    if (q.caption) {
+      var cap = document.createElement('div');
+      cap.className = 'comparison-caption';
+      cap.textContent = q.caption;
+      wrap.appendChild(cap);
+    }
+    return wrap;
   }
 
   // ── File Upload ──
@@ -1648,7 +1822,7 @@
     var stepIdx = 0;
     SPEC.sections.forEach(function (sec) {
       var inputs = sec.questions.filter(function (q) {
-        return q.type !== 'narrative-card' && q.type !== 'embedded-media';
+        return !isDisplayType(q.type);
       });
       var done = inputs.filter(function (q) { return questionStatus(q) !== 'unanswered'; }).length;
 
@@ -1671,12 +1845,11 @@
         stepIdx++;
         var myStep = stepIdx;
 
-        // Display-only types (narrative-card, embedded-media) are steps the reader
-        // passes through but cannot answer, so they carry no status and are excluded
-        // from the section's done/total count. They still get a TOC entry: without
-        // one they are reachable only by clicking Next past every question, which
-        // made them effectively invisible.
-        if (q.type === 'narrative-card' || q.type === 'embedded-media') {
+        // Display-only types (narrative-card, embedded-media, table, comparison-cards)
+        // are steps the reader passes through but cannot answer, so they carry no
+        // status and are excluded from the section's done/total count. They still get
+        // a TOC entry so they are reachable directly from the sidebar.
+        if (isDisplayType(q.type)) {
           var dItem = document.createElement('button');
           dItem.type = 'button';
           dItem.className = 'toc-item is-display'
@@ -1685,17 +1858,16 @@
 
           var dMark = document.createElement('span');
           dMark.className = 'toc-mark';
-          dMark.textContent = q.type === 'embedded-media' ? '▣' : '▤';
+          var displayMarks = { 'embedded-media': '▣', 'table': '▦', 'comparison-cards': '▥' };
+          dMark.textContent = displayMarks[q.type] || '▤';
           dMark.setAttribute('aria-hidden', 'true');
           dItem.appendChild(dMark);
 
-          // embedded-media carries no label/title — its human-readable text is the
-          // caption or the image alt. Fall through those before the id, which is a
-          // developer identifier and should never surface in the nav.
           var dTxt = document.createElement('span');
           dTxt.className = 'toc-item-label';
+          var displayFallbacks = { 'embedded-media': 'Reference image', 'table': 'Table', 'comparison-cards': 'Comparison' };
           dTxt.textContent = q.tocLabel || q.label || q.title || q.caption || q.alt
-            || (q.type === 'embedded-media' ? 'Reference image' : 'Context');
+            || displayFallbacks[q.type] || 'Context';
           dItem.appendChild(dTxt);
 
           var dSr = document.createElement('span');
@@ -2084,7 +2256,7 @@
   }
 
   function initStateFromQuestion(q) {
-    if (q.type === 'narrative-card' || q.type === 'embedded-media') return;
+    if (isDisplayType(q.type)) return;
     // Closed-choice types start EMPTY regardless of spec defaults (R1). Pre-selecting
     // an answer anchors the respondent and makes an unreviewed default look endorsed.
     // options[].selected and default are deliberately ignored for radio/checkbox/
@@ -2201,7 +2373,7 @@
     SPEC.sections.forEach(function (sec) {
       sec.questions.forEach(function (q) {
         stepIdx++;
-        if (q.type === 'narrative-card' || q.type === 'embedded-media') return;
+        if (isDisplayType(q.type)) return;
         var shown = skipped[q.id] ? '(skipped)' : displayValue(q);
         // Jump-to-edit: the review list is only useful if it affords correction.
         reviewRow(c, q.label || q.id, shown, stepIdx);
@@ -2239,7 +2411,7 @@
     var keyWidth = 16;
     SPEC.sections.forEach(function (sec) {
       sec.questions.forEach(function (q) {
-        if (q.type === 'narrative-card' || q.type === 'embedded-media') return;
+        if (isDisplayType(q.type)) return;
         var k = (q.exportKey || q.id).toUpperCase();
         keyWidth = Math.max(keyWidth, k.length + 7);
       });
@@ -2294,7 +2466,7 @@
 
     SPEC.sections.forEach(function (sec) {
       sec.questions.forEach(function (q) {
-        if (q.type === 'narrative-card' || q.type === 'embedded-media') return;
+        if (isDisplayType(q.type)) return;
         var keyBase = (q.exportKey || q.id).toUpperCase();
         if (skipped[q.id]) {
           var reason = skipped[q.id].reason;

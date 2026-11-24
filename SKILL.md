@@ -246,6 +246,40 @@ Available presets: `default` (blue SaaS), `editorial` (serif, warm paper), `term
             "src": "data:image/svg+xml;utf8,%3Csvg…", "alt": "Q3 revenue chart",
             "caption": "Q3 performance — 14% above target." }
 
+          // For table (non-input scorecard / structured comparison):
+          // "title":   "string"                                  // optional heading above the table
+          // "columns": [ "Metric", { "label": "After", "align": "right", "highlight": true } ]
+          // "rows":    [ ["P95 latency", "420 ms", { "text": "110 ms", "badge": "-74%", "tone": "positive" }] ]
+          //            // or row object: { "cells": [...], "highlight": true }
+          // "caption": "string"                                  // optional figcaption beneath the table
+          // Non-input: excluded from review, export, and section answer counts; appears in TOC (▦).
+          // Prefer this over hand-authored inline SVG data URIs for scorecards and matrices.
+          // Example:
+          { "id": "scorecard", "type": "table",
+            "title": "Evidence scorecard",
+            "columns": ["Metric", { "label": "Before", "align": "right" }, { "label": "After", "align": "right", "highlight": true }],
+            "rows": [
+              ["P95 latency", "420 ms", { "text": "110 ms", "badge": "-74%", "tone": "positive" }],
+              ["Error rate", "3.2%", "0.4%"]
+            ],
+            "caption": "Measured across 14 runs on main." }
+
+          // For comparison-cards (non-input multi-column before/after or option cards):
+          // "title":   "string"                                  // optional heading above the grid
+          // "cards":   [ { "title": "Before", "badge": "Current", "body": "…",
+          //                "items": ["bullet", { "label": "Cost", "value": "$0" }],
+          //                "highlight": false } ]
+          // "caption": "string"                                  // optional caption beneath the grid
+          // Non-input: excluded from review, export, and section answer counts; appears in TOC (▥).
+          // Responsive CSS grid collapses to 1 column on narrow mobile viewports.
+          // Example:
+          { "id": "option_compare", "type": "comparison-cards",
+            "title": "Before vs. After",
+            "cards": [
+              { "title": "Current path", "badge": "Baseline", "body": "Manual script per release.", "items": [{ "label": "Time", "value": "45 min" }] },
+              { "title": "Automated pipeline", "badge": "Proposed", "highlight": true, "body": "Runs on every merge.", "items": [{ "label": "Time", "value": "3 min" }] }
+            ] }
+
           // For file-upload:
           // "accept":    "image/*,application/pdf"  // optional MIME filter (passed to input[accept])
           // "maxSizeKb": 2048,                       // optional; default 2048 (2 MB)
@@ -636,6 +670,8 @@ Worked example of every type in one spec: `examples/question-type-catalog.json` 
 - **Slider (discouraged):** prefer `segmented` or a labeled `scale`. Drag interaction measurably raises item nonresponse, worst on mobile, and distorts the value distribution. An untouched slider exports with an `[UNTOUCHED DEFAULT]` marker because a range input cannot represent "unanswered". Single-handle range. `min`/`max`/`step` default to 0/100/1. `anchors` array is optional — each entry `{at, label}` marks a threshold; the nearest anchor is highlighted as the thumb moves. Export format: numeric value only. Review display: `"42 — Medium"` (nearest anchor appended when anchors defined).
 - **Priority-rank:** renders a drag-reorderable list. Each `options` entry becomes one row with a grip handle and ↑/↓ buttons. Minimum 2 options required (a single-item list cannot be ranked). `default` sets the initial order as an array of values; omit to use the options array order. Keyboard: ArrowUp/Down on the ↑/↓ buttons also move the item. Export format: `Label 1 > Label 2 > Label 3` (ordered by rank). Commentary is attached by default (users often need to explain their ranking).
 - **Narrative-card:** non-input story beat rendered in the question flow. Has `title`, `body`, and optional `icon` (emoji). Does not appear in review or export. Use to frame sections, provide context, or add emotional punctuation between questions.
+- **Table:** non-input, themed, horizontally scrollable `<table class="data-table">` for scorecards and matrices (`columns`, `rows`, optional `title`/`caption`, per-column `align`/`highlight`, per-cell `badge`/`tone`). Excluded from review, export, and answer counts; reachable from the TOC (`▦`). Prefer over hand-authored inline SVG tables.
+- **Comparison-cards:** non-input, responsive multi-column card grid (`cards` with `title`, optional `badge`, `body`, `items` as strings or `{label, value}` pairs, and `highlight: true`) for before/after or option comparisons. Excluded from review, export, and answer counts; reachable from the TOC (`▥`).
 - **Multi-branch:** add `"branch": {<question object>}` to any radio option. When that option is selected, the branch question appears below the radio group (any primitive type). Only one branch is visible at a time. Branch answer exports on its own line keyed by the branch's `id`. Backwards-compatible with existing `reveals`/`conditional` pattern. **Constraints:** radio-only (not checkbox); nested branches (a branch with its own `branch` options) are not supported; branch question `id` must be globally unique within the form.
 - **Conditional follow-up:** pair with an option that has `"reveals": true`. The follow-up appears when that option is selected, hides otherwise.
 
