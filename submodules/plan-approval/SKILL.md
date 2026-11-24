@@ -82,7 +82,7 @@ After all sections are reviewed:
 │
 │  [Final notes — optional free text]
 │
-│  [Copy verdict for Claude]
+│  [Copy Verdict]
 └─────────────────────────────────────────────────┘
 ```
 

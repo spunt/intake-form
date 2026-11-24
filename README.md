@@ -1,6 +1,6 @@
 # Intake Form
 
-**Turn a batch of decisions or an underspecified request into a clean, native-feeling HTML form by filling in one JSON spec — no form HTML by hand, no backend, no build step.** The reviewer fills it out in the browser and clicks **Copy for Claude**; you get back a structured, agent-ready payload.
+**Turn a batch of decisions or an underspecified request into a clean, native-feeling HTML form by filling in one JSON spec — no form HTML by hand, no backend, no build step.** The reviewer fills it out in the browser and clicks **Copy Responses**; you get back a structured, agent-ready payload.
 
 ![Answering a decision brief: each question shows why it matters, what is at stake and the agent's recommendation with its confidence; the reviewer takes the recommended option, ticks two recommended checkboxes, answers the third question with Other in their own words, then opens Review & export, whose export ends with the command that files the answers as decisions of record](docs/demo.gif)
 
@@ -25,7 +25,7 @@ Anyone who wants a person's input captured **structured and unambiguous** before
 
 ## What you get back
 
-The reviewer clicks **Copy for Claude** and the renderer auto-formats every answer into a labeled export — no custom code:
+The reviewer clicks **Copy Responses** and the renderer auto-formats every answer into a labeled export — no custom code:
 
 ```
 === INTAKE EXPORT ===
@@ -92,7 +92,7 @@ skill's gitignored `.records/` (or `~/.local/state/intake-form/records`, or
 
 There is no install step for the form itself — it's a template plus a renderer.
 
-**As an agent skill (Claude Code, Codex, or any SKILL.md-aware agent).** Drop this folder into your skills directory (e.g. `~/.claude/skills/intake-form` for Claude Code, `~/.agents/skills/intake-form` for Codex). The agent reads [`SKILL.md`](SKILL.md), writes a JSON spec, and builds a form into your project.
+**As an agent skill (Copilot CLI, Claude Code, Codex, or any SKILL.md-aware agent).** Drop this folder into your skills directory (e.g. `~/.agents/skills/intake-form`, `~/.copilot/skills/intake-form`, or `~/.claude/skills/intake-form`). The agent reads [`SKILL.md`](SKILL.md), writes a JSON spec, and builds a form into your project.
 
 **As a Claude Code plugin.**
 
@@ -120,7 +120,7 @@ The default `--assets inline` embeds `ifbase.css` and `ifbase.js`, so `my-form.h
 - **Sidebar navigation.** A persistent table of contents lists every section and question with live status — answered, skipped, unanswered, flagged — and jumps to any of them.
 - **Cited material stays reachable.** Attach `sources` to the form or any question; they render as links that open in a new tab, so following a citation never discards the reviewer's answers.
 - **Themeable from the spec.** A single `--if-*` OKLCH token layer drives color, type, motion, and density. Set a `theme` block (`preset`, `hue`, `palette`, …) in the spec; no per-form CSS. Five presets ship: `default`, `editorial`, `terminal`, `kraft`, and `studio` — all pass the accessibility audit.
-- **Client-side only.** Nothing is sent anywhere. Answers live in the page until the user clicks Copy for Claude or exports.
+- **Client-side only.** Nothing is sent anywhere. Answers live in the page until the user clicks Copy Responses or exports.
 
 ## Question types
 

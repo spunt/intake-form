@@ -130,7 +130,7 @@ Available presets: `default` (blue SaaS), `editorial` (serif, warm paper), `term
   "title":       "string — shown in tab/topbar",
   "heading":     "string — main h1; name the outcome the form gets the reader",
   "subhead":     "string — why the form exists, what changes for the reader once it's answered, and how long it takes",
-  "exportTitle": "string — header row in the copy-for-Claude block. Default 'INTAKE EXPORT'",
+  "exportTitle": "string — header row in the exported responses block. Default 'INTAKE EXPORT'",
   "sources":     [ { "url": "https://…", "label": "…", "note": "…" } ],  // optional; form-level references
   "sourcesLabel": "string — heading above the sources list. Default 'Background material'",
   "other":       true,             // optional; false removes the automatic "Other" choice form-wide
@@ -314,7 +314,7 @@ Available presets: `default` (blue SaaS), `editorial` (serif, warm paper), `term
 
   "knownContext": [
     "Free-form lines appended to the export under '--- Context already known ---'",
-    "Use this for things Claude already knows so the user doesn't have to re-state them",
+    "Use this for things the agent already knows so the user doesn't have to re-state them",
     "Export-only: the reader never sees these lines, so nothing the reader must check belongs only here"
   ],
 
@@ -663,7 +663,7 @@ Use the commentary feature instead of adding "Tell us more" textareas — it's a
 
 ## Output format
 
-The renderer produces the export when the user clicks "Copy for Claude". It auto-formats:
+The renderer produces the export when the user clicks "Copy Responses". It auto-formats:
 
 ```
 === INTAKE EXPORT ===

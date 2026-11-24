@@ -2071,7 +2071,7 @@
     var btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'btn btn-primary';
-    btn.textContent = 'Copy for Claude';
+    btn.textContent = 'Copy Responses';
     btn.onclick = function () { copyExport(textId, copyFbId); };
     actions.appendChild(btn);
     var fb = document.createElement('span');

@@ -111,6 +111,7 @@ const otherRuns = [];
 const followRuns = [];
 let recRun = null;
 let exportText = '';
+let copyButtons = [];
 
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
@@ -271,6 +272,7 @@ try {
     await page.waitForTimeout(150);
     exportText = await page.$eval('#export-text', (el) => el.textContent);
   }
+  copyButtons = await page.$$eval('.export-actions .btn-primary', (els) => els.map((e) => e.textContent.trim()));
 
   // An answer typed in one layout must be fully visible in the other: the hidden
   // copy used to be measured while display:none and collapse, clipping the text.
@@ -406,6 +408,9 @@ check(mobileActions.critiqueName.length > 2 && mobileActions.reviewName.length >
 
 check(consoleErrors.length === 0, 'no console or page errors',
   consoleErrors.slice(0, 3).join(' | '));
+check(copyButtons.length > 0 && copyButtons.every((t) => t === 'Copy Responses' && !/claude/i.test(t)),
+  'export copy buttons use host-agnostic "Copy Responses" label',
+  `got ${JSON.stringify(copyButtons)}`);
 
 // 7: decision context is shown before the decision, at body size and color. A
 // why rendered after the options, or styled like a muted hint, is the "missing
