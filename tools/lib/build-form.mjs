@@ -353,7 +353,7 @@ export function validateSpec(spec) {
       if (typeof q.decidedForYou !== 'boolean') {
         errors.push(`${where}: decidedForYou must be true or false`);
       } else if (q.decidedForYou && q.type !== 'checkbox') {
-        errors.push(`${where}: decidedForYou is only valid on a checkbox question (the "tick any you want me to revisit" list)`);
+        errors.push(`${where}: decidedForYou is only valid on a checkbox question (renders an explicit Stand / Revisit toggle per item)`);
       }
     }
     if (typeof q.inferenceBox === 'string' && /\brecommend/i.test(q.inferenceBox)) {

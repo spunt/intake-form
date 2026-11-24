@@ -748,6 +748,7 @@
   }
 
   function buildCheckboxGroup(q, layoutPrefix) {
+    if (q.decidedForYou) return buildDecidedForYouGroup(q, layoutPrefix);
     var group = document.createElement('div');
     group.className = 'checkbox-group';
     withOther(q, (q.options || []).slice()).forEach(function (opt) {
@@ -790,6 +791,139 @@
       item.appendChild(buildChoiceText(opt, recommendationBadge(q, opt)));
       group.appendChild(item);
     });
+    return group;
+  }
+
+  // Explicit Stand / Revisit toggle list for decidedForYou questions. Eliminates
+  // the inverted checkbox trap where ticking meant "revisit" instead of "approve".
+  function syncDecidedForYou(q) {
+    var set = checkboxSets[q.id] || new Set();
+    var opts = q.options || [];
+    var total = opts.length;
+    var revisitCount = opts.filter(function (o) { return set.has(o.value); }).length;
+    var standCount = total - revisitCount;
+    var summaryText = standCount + ' stand · ' + revisitCount + ' to revisit';
+
+    document.querySelectorAll('.decided-summary[data-qid="' + q.id + '"]').forEach(function (el) {
+      el.textContent = summaryText;
+    });
+    document.querySelectorAll('.decided-item[data-qid="' + q.id + '"]').forEach(function (row) {
+      var isRevisit = set.has(row.dataset.value);
+      row.classList.toggle('is-revisit', isRevisit);
+      var standBtn = row.querySelector('.decided-btn-stand');
+      var revisitBtn = row.querySelector('.decided-btn-revisit');
+      if (standBtn) {
+        standBtn.classList.toggle('active', !isRevisit);
+        standBtn.setAttribute('aria-pressed', String(!isRevisit));
+      }
+      if (revisitBtn) {
+        revisitBtn.classList.toggle('active', isRevisit);
+        revisitBtn.setAttribute('aria-pressed', String(isRevisit));
+      }
+    });
+    document.querySelectorAll('input[type="checkbox"][data-qid="' + q.id + '"][value="' + OTHER_VALUE + '"]').forEach(function (c) {
+      c.checked = set.has(OTHER_VALUE);
+    });
+    syncOtherField(q);
+    refreshTOC();
+  }
+
+  function buildDecidedForYouGroup(q, layoutPrefix) {
+    var group = document.createElement('div');
+    group.className = 'decided-group';
+    group.dataset.qid = q.id;
+
+    var opts = q.options || [];
+    var set = checkboxSets[q.id] || new Set();
+
+    var header = document.createElement('div');
+    header.className = 'decided-header';
+    var summary = document.createElement('span');
+    summary.className = 'decided-summary';
+    summary.dataset.qid = q.id;
+    summary.setAttribute('aria-live', 'polite');
+    var initRevisit = opts.filter(function (o) { return set.has(o.value); }).length;
+    summary.textContent = (opts.length - initRevisit) + ' stand · ' + initRevisit + ' to revisit';
+    header.appendChild(summary);
+    var cue = document.createElement('span');
+    cue.className = 'decided-cue';
+    cue.textContent = 'Default is Stands — switch any item to Revisit to reopen it.';
+    header.appendChild(cue);
+    group.appendChild(header);
+
+    opts.forEach(function (opt) {
+      var isRevisit = set.has(opt.value);
+      var row = document.createElement('div');
+      row.className = 'decided-item' + (isRevisit ? ' is-revisit' : '');
+      row.dataset.qid = q.id;
+      row.dataset.value = opt.value;
+
+      row.appendChild(buildChoiceText(opt, recommendationBadge(q, opt)));
+
+      var toggle = document.createElement('div');
+      toggle.className = 'decided-toggle';
+      toggle.setAttribute('role', 'group');
+      toggle.setAttribute('aria-label', 'Decision for ' + opt.label);
+
+      function makeBtn(action, label, active) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'decided-btn decided-btn-' + action + (active ? ' active' : '');
+        btn.dataset.qid = q.id;
+        btn.dataset.value = opt.value;
+        btn.dataset.action = action;
+        btn.setAttribute('aria-pressed', String(active));
+        btn.textContent = label;
+        btn.addEventListener('click', function () {
+          clearSkip(q.id);
+          var cur = checkboxSets[q.id] || new Set();
+          if (action === 'revisit') cur.add(opt.value);
+          else cur.delete(opt.value);
+          checkboxSets[q.id] = cur;
+          state[q.id] = Array.from(cur);
+          syncDecidedForYou(q);
+        });
+        return btn;
+      }
+
+      toggle.appendChild(makeBtn('stand', 'Stands', !isRevisit));
+      toggle.appendChild(makeBtn('revisit', 'Revisit', isRevisit));
+      row.appendChild(toggle);
+      group.appendChild(row);
+    });
+
+    if (otherEnabled(q)) {
+      var otherItem = document.createElement('label');
+      otherItem.className = 'choice-item decided-other';
+
+      var input = document.createElement('input');
+      input.type = 'checkbox';
+      input.name = layoutPrefix + '-' + q.id;
+      input.value = OTHER_VALUE;
+      input.checked = set.has(OTHER_VALUE);
+      input.dataset.qid = q.id;
+      input.addEventListener('change', function () {
+        clearSkip(q.id);
+        var cur = checkboxSets[q.id] || new Set();
+        if (input.checked) cur.add(OTHER_VALUE);
+        else cur.delete(OTHER_VALUE);
+        checkboxSets[q.id] = cur;
+        state[q.id] = Array.from(cur);
+        syncDecidedForYou(q);
+      });
+      otherItem.appendChild(input);
+
+      var check = document.createElement('span');
+      check.className = 'choice-check';
+      otherItem.appendChild(check);
+
+      otherItem.appendChild(buildChoiceText({
+        value: OTHER_VALUE,
+        label: q.otherLabel || SPEC.otherLabel || 'Flag something else to revisit'
+      }, null));
+      group.appendChild(otherItem);
+    }
+
     return group;
   }
 
@@ -2543,12 +2677,15 @@
       return base;
     }
     if (q.type === 'checkbox') {
-      if (!Array.isArray(val) || !val.length) return '(none)';
-      return val.map(function (v) {
+      if (!Array.isArray(val) || !val.length) {
+        return (q.decidedForYou && !forExport) ? 'All stand (none reopened)' : '(none)';
+      }
+      var joined = val.map(function (v) {
         if (v === OTHER_VALUE) return otherAnswer(q);
         var o = (q.options || []).find(function (oo) { return oo.value === v; });
         return o ? o.label : v;
       }).join(forExport ? ' | ' : ', ');
+      return (q.decidedForYou && !forExport) ? 'Revisit: ' + joined : joined;
     }
     if (q.type === 'scale') {
       return val == null ? '(not answered)' : String(val);

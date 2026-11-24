@@ -86,7 +86,7 @@ Save relative to the **current working directory**, in a sensible folder (e.g. `
 |---|---|
 | Blocker | Ask in form |
 | High-value | Ask in form |
-| Decidable by you: high confidence and easy to undo | Decide it, then show it. List these calls as the options of one checkbox question, "I decided these without asking. Tick any you want me to revisit; unticked ones stand.", mark it `"decidedForYou": true` (so the record files unticked calls as agent decisions that stand), and repeat them in `knownContext` so the agent reading the export knows what was decided. (`knownContext` alone is export-only: the reader never sees it, so they could not object.) |
+| Decidable by you: high confidence and easy to undo | Decide it, then show it. List these calls as the options of one checkbox question with `"decidedForYou": true`, e.g. "I decided these without asking. Leave any you agree with on Stands, or switch any to Revisit." (the renderer turns each item into an explicit **Stands / Revisit** toggle so respondents cannot accidentally invert checkboxes, and the record files items left on Stands as agent decisions that stand), and repeat them in `knownContext` so the agent reading the export knows what was decided. (`knownContext` alone is export-only: the reader never sees it, so they could not object.) |
 | Assumable | Assume in `knownContext` with a stated default |
 | Deferrable | Note in routing as deferred |
 
@@ -178,7 +178,7 @@ Available presets: `default` (blue SaaS), `editorial` (serif, warm paper), `term
           },
           "required":  true,              // advisory only — every question is skippable
           "kind":      "factual | judgment",  // radio: controls the auto "Not sure" option
-          "decidedForYou": true,          // checkbox only: the "tick any you want me to revisit" list (§ Gap triage)
+          "decidedForYou": true,          // checkbox only: renders explicit Stands / Revisit toggles (§ Gap triage)
           "other":     false,             // optional; removes the automatic "Other" choice (radio/checkbox/segmented)
           "otherLabel": "string (optional) — label for the automatic Other choice",
           "tocLabel":  "string (optional) — shorter label for the sidebar TOC",

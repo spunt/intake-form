@@ -476,6 +476,70 @@ textarea { min-height: 64px; line-height: 1.5; }
 
 .badge-inferred { display: table; font-size: 9px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--accent); background: var(--accent-muted2); border: 1px solid var(--if-color-accent-border); border-radius: 3px; padding: 2px 6px; margin-top: 4px; line-height: 1.4; }
 
+/* Decided-for-you explicit Stand / Revisit toggle rows */
+.decided-group { display: flex; flex-direction: column; gap: 8px; }
+.decided-header {
+  display: flex; align-items: baseline; justify-content: space-between;
+  flex-wrap: wrap; gap: 6px 12px;
+  padding: 2px 2px 4px;
+  font-size: var(--if-text-xs);
+}
+.decided-summary {
+  font-weight: var(--if-weight-semibold);
+  color: var(--if-color-text);
+  font-variant-numeric: tabular-nums;
+}
+.decided-cue { color: var(--if-color-text-muted); }
+.decided-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 10px 12px;
+  background: var(--if-color-surface);
+  border: 1px solid var(--if-color-border);
+  border-radius: var(--if-radius-sm);
+  transition: border-color var(--if-duration-fast) var(--if-ease-out-quart),
+              background var(--if-duration-fast) var(--if-ease-out-quart);
+}
+.decided-item .choice-text { flex: 1 1 auto; min-width: 0; }
+.decided-item.is-revisit {
+  border-color: var(--if-color-accent);
+  background: var(--if-color-accent-soft);
+}
+.decided-toggle {
+  display: inline-flex; flex-shrink: 0;
+  border: 1px solid var(--if-color-border-strong);
+  border-radius: var(--if-radius-sm);
+  overflow: hidden;
+  background: var(--if-color-surface-soft);
+}
+.decided-btn {
+  appearance: none; border: none; background: transparent;
+  padding: 5px 11px;
+  font-family: var(--if-font-ui); font-size: var(--if-text-xs); font-weight: var(--if-weight-medium);
+  color: var(--if-color-text-muted);
+  cursor: pointer; white-space: nowrap; line-height: var(--if-leading-snug);
+  transition: background var(--if-duration-fast) var(--if-ease-out-quart),
+              color var(--if-duration-fast) var(--if-ease-out-quart);
+}
+.decided-btn + .decided-btn { border-left: 1px solid var(--if-color-border); }
+.decided-btn:hover:not(.active) { color: var(--if-color-text); background: var(--if-color-surface); }
+.decided-btn:focus-visible { outline: 2px solid var(--if-color-accent); outline-offset: -2px; z-index: 1; position: relative; }
+.decided-btn-stand.active {
+  background: var(--if-color-surface);
+  color: var(--if-color-text);
+  font-weight: var(--if-weight-semibold);
+  box-shadow: inset 0 -2px 0 var(--if-color-success);
+}
+.decided-btn-revisit.active {
+  background: var(--if-color-accent);
+  color: var(--if-color-on-accent);
+  font-weight: var(--if-weight-semibold);
+}
+.decided-other { border-style: dashed; }
+@media (max-width: 560px) {
+  .decided-item { flex-direction: column; align-items: stretch; }
+  .decided-toggle { align-self: flex-start; }
+}
+
 .scale-row { display: flex; gap: 5px; }
 .scale-labels { display: flex; justify-content: space-between; margin-top: 4px; font-size: 10px; color: var(--text-dim); }
 .scale-btn { flex: 1; padding: 8px 4px; background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text-muted); font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.12s; text-align: center; font-family: var(--font); }
@@ -985,6 +1049,7 @@ video.embedded-media-asset { width: 100%; max-height: 360px; }
 
 .question.is-skipped > .radio-group,
 .question.is-skipped > .checkbox-group,
+.question.is-skipped > .decided-group,
 .question.is-skipped > div > .scale-row,
 .question.is-skipped > .commentary { opacity: 0.45; }
 .question.is-flagged { border-left: 2px solid var(--warning); padding-left: 12px; margin-left: -14px; }
@@ -2332,6 +2397,7 @@ video.embedded-media-asset { width: 100%; max-height: 360px; }
   }
 
   function buildCheckboxGroup(q, layoutPrefix) {
+    if (q.decidedForYou) return buildDecidedForYouGroup(q, layoutPrefix);
     var group = document.createElement('div');
     group.className = 'checkbox-group';
     withOther(q, (q.options || []).slice()).forEach(function (opt) {
@@ -2374,6 +2440,139 @@ video.embedded-media-asset { width: 100%; max-height: 360px; }
       item.appendChild(buildChoiceText(opt, recommendationBadge(q, opt)));
       group.appendChild(item);
     });
+    return group;
+  }
+
+  // Explicit Stand / Revisit toggle list for decidedForYou questions. Eliminates
+  // the inverted checkbox trap where ticking meant "revisit" instead of "approve".
+  function syncDecidedForYou(q) {
+    var set = checkboxSets[q.id] || new Set();
+    var opts = q.options || [];
+    var total = opts.length;
+    var revisitCount = opts.filter(function (o) { return set.has(o.value); }).length;
+    var standCount = total - revisitCount;
+    var summaryText = standCount + ' stand · ' + revisitCount + ' to revisit';
+
+    document.querySelectorAll('.decided-summary[data-qid="' + q.id + '"]').forEach(function (el) {
+      el.textContent = summaryText;
+    });
+    document.querySelectorAll('.decided-item[data-qid="' + q.id + '"]').forEach(function (row) {
+      var isRevisit = set.has(row.dataset.value);
+      row.classList.toggle('is-revisit', isRevisit);
+      var standBtn = row.querySelector('.decided-btn-stand');
+      var revisitBtn = row.querySelector('.decided-btn-revisit');
+      if (standBtn) {
+        standBtn.classList.toggle('active', !isRevisit);
+        standBtn.setAttribute('aria-pressed', String(!isRevisit));
+      }
+      if (revisitBtn) {
+        revisitBtn.classList.toggle('active', isRevisit);
+        revisitBtn.setAttribute('aria-pressed', String(isRevisit));
+      }
+    });
+    document.querySelectorAll('input[type="checkbox"][data-qid="' + q.id + '"][value="' + OTHER_VALUE + '"]').forEach(function (c) {
+      c.checked = set.has(OTHER_VALUE);
+    });
+    syncOtherField(q);
+    refreshTOC();
+  }
+
+  function buildDecidedForYouGroup(q, layoutPrefix) {
+    var group = document.createElement('div');
+    group.className = 'decided-group';
+    group.dataset.qid = q.id;
+
+    var opts = q.options || [];
+    var set = checkboxSets[q.id] || new Set();
+
+    var header = document.createElement('div');
+    header.className = 'decided-header';
+    var summary = document.createElement('span');
+    summary.className = 'decided-summary';
+    summary.dataset.qid = q.id;
+    summary.setAttribute('aria-live', 'polite');
+    var initRevisit = opts.filter(function (o) { return set.has(o.value); }).length;
+    summary.textContent = (opts.length - initRevisit) + ' stand · ' + initRevisit + ' to revisit';
+    header.appendChild(summary);
+    var cue = document.createElement('span');
+    cue.className = 'decided-cue';
+    cue.textContent = 'Default is Stands — switch any item to Revisit to reopen it.';
+    header.appendChild(cue);
+    group.appendChild(header);
+
+    opts.forEach(function (opt) {
+      var isRevisit = set.has(opt.value);
+      var row = document.createElement('div');
+      row.className = 'decided-item' + (isRevisit ? ' is-revisit' : '');
+      row.dataset.qid = q.id;
+      row.dataset.value = opt.value;
+
+      row.appendChild(buildChoiceText(opt, recommendationBadge(q, opt)));
+
+      var toggle = document.createElement('div');
+      toggle.className = 'decided-toggle';
+      toggle.setAttribute('role', 'group');
+      toggle.setAttribute('aria-label', 'Decision for ' + opt.label);
+
+      function makeBtn(action, label, active) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'decided-btn decided-btn-' + action + (active ? ' active' : '');
+        btn.dataset.qid = q.id;
+        btn.dataset.value = opt.value;
+        btn.dataset.action = action;
+        btn.setAttribute('aria-pressed', String(active));
+        btn.textContent = label;
+        btn.addEventListener('click', function () {
+          clearSkip(q.id);
+          var cur = checkboxSets[q.id] || new Set();
+          if (action === 'revisit') cur.add(opt.value);
+          else cur.delete(opt.value);
+          checkboxSets[q.id] = cur;
+          state[q.id] = Array.from(cur);
+          syncDecidedForYou(q);
+        });
+        return btn;
+      }
+
+      toggle.appendChild(makeBtn('stand', 'Stands', !isRevisit));
+      toggle.appendChild(makeBtn('revisit', 'Revisit', isRevisit));
+      row.appendChild(toggle);
+      group.appendChild(row);
+    });
+
+    if (otherEnabled(q)) {
+      var otherItem = document.createElement('label');
+      otherItem.className = 'choice-item decided-other';
+
+      var input = document.createElement('input');
+      input.type = 'checkbox';
+      input.name = layoutPrefix + '-' + q.id;
+      input.value = OTHER_VALUE;
+      input.checked = set.has(OTHER_VALUE);
+      input.dataset.qid = q.id;
+      input.addEventListener('change', function () {
+        clearSkip(q.id);
+        var cur = checkboxSets[q.id] || new Set();
+        if (input.checked) cur.add(OTHER_VALUE);
+        else cur.delete(OTHER_VALUE);
+        checkboxSets[q.id] = cur;
+        state[q.id] = Array.from(cur);
+        syncDecidedForYou(q);
+      });
+      otherItem.appendChild(input);
+
+      var check = document.createElement('span');
+      check.className = 'choice-check';
+      otherItem.appendChild(check);
+
+      otherItem.appendChild(buildChoiceText({
+        value: OTHER_VALUE,
+        label: q.otherLabel || SPEC.otherLabel || 'Flag something else to revisit'
+      }, null));
+      group.appendChild(otherItem);
+    }
+
     return group;
   }
 
@@ -4127,12 +4326,15 @@ video.embedded-media-asset { width: 100%; max-height: 360px; }
       return base;
     }
     if (q.type === 'checkbox') {
-      if (!Array.isArray(val) || !val.length) return '(none)';
-      return val.map(function (v) {
+      if (!Array.isArray(val) || !val.length) {
+        return (q.decidedForYou && !forExport) ? 'All stand (none reopened)' : '(none)';
+      }
+      var joined = val.map(function (v) {
         if (v === OTHER_VALUE) return otherAnswer(q);
         var o = (q.options || []).find(function (oo) { return oo.value === v; });
         return o ? o.label : v;
       }).join(forExport ? ' | ' : ', ');
+      return (q.decidedForYou && !forExport) ? 'Revisit: ' + joined : joined;
     }
     if (q.type === 'scale') {
       return val == null ? '(not answered)' : String(val);

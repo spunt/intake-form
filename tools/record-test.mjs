@@ -99,7 +99,16 @@ await pick('multi', 'list');
 await pick('multi', 'stats');
 await pick('multi', OTHER_VALUE);
 await page.fill(`${Q('multi')} textarea.other-input`, TEXT.multiOther);
-await pick('decided', 'jsonl');
+// decidedForYou renders explicit Stands / Revisit toggles instead of inverted checkboxes
+const decidedCheckboxes = await page.locator(`${Q('decided')} input[type="checkbox"]:not([value="${OTHER_VALUE}"])`).count();
+check(decidedCheckboxes === 0, 'decidedForYou renders no inverted checkboxes for options', `found ${decidedCheckboxes}`);
+const standPressedBefore = await page.locator(`${Q('decided')} .decided-btn-stand[data-value="jsonl"]`).getAttribute('aria-pressed');
+check(standPressedBefore === 'true', 'decidedForYou items default to Stands (aria-pressed="true")', String(standPressedBefore));
+await page.locator(`${Q('decided')} .decided-btn-revisit[data-value="nopush"]`).first().click();
+await page.locator(`${Q('decided')} .decided-btn-stand[data-value="nopush"]`).first().click();
+await page.locator(`${Q('decided')} .decided-btn-revisit[data-value="jsonl"]`).first().click();
+const summaryAfter = await page.locator(`${Q('decided')} .decided-summary`).first().textContent();
+check(summaryAfter === '2 stand · 1 to revisit', 'decidedForYou summary reflects Stand/Revisit counts', String(summaryAfter));
 await page.locator(`${Q('seg')} .segmented-btn[data-value="fail"]`).first().click();
 await page.locator(`${Q('sc')} .scale-btn[data-scale-val="4"]`).first().click();
 await page.locator(`${Q('rank')} button[aria-label="Move Decisions down"]`).first().click();

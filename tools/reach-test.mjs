@@ -201,7 +201,7 @@ try {
       const label = w.querySelector(':scope > .question-label label');
       const why = w.querySelector(':scope > .brief-why');
       const brief = w.querySelector(':scope > .decision-brief');
-      const control = w.querySelector('.radio-group, .checkbox-group, .segmented-group, .scale-row, .priority-rank-list, .file-upload-zone, input[type="range"], textarea, input[type="text"]');
+      const control = w.querySelector('.radio-group, .checkbox-group, .decided-group, .segmented-group, .scale-row, .priority-rank-list, .file-upload-zone, input[type="range"], textarea, input[type="text"]');
       const own = (el) => el.closest('.question') === w;
       return {
         found: true,
