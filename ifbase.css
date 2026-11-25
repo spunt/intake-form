@@ -1074,7 +1074,7 @@ video.embedded-media-asset { width: 100%; max-height: 360px; }
   gap: 3px; height: auto; min-height: 54px; padding: 7px 4px; width: auto;
 }
 .scale-btn-num { font-size: 13px; font-weight: 700; line-height: 1; }
-.scale-btn-label { font-size: 10px; font-weight: 500; line-height: 1.25; text-align: center; opacity: 0.85; }
+.scale-btn-label { font-size: 10px; font-weight: 500; line-height: 1.25; text-align: center; }
 .scale-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* ─────────────────────────────────────────────────────────────
