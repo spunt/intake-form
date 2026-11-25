@@ -301,6 +301,87 @@ check(idx.some((e) => e.event === 'asked' && e.formId === formId) && idx.some((e
   check(p.warnings.some((x) => x.includes('pre-v1.4 export')), 'legacy continuation is reported as a warning');
 }
 
+// ── Mangled non-ASCII & [≠ recommended: ...] paste recovery (intake-form#4) ──
+{
+  const unicodeSpec = {
+    title: 'Unicode paste recovery',
+    exportTitle: 'UNICODE PASTE',
+    sections: [{
+      name: 'Thresholds',
+      questions: [
+        {
+          id: 'daily_cap_policy',
+          type: 'radio',
+          label: 'Daily cap policy',
+          options: [
+            { value: 'soft', label: 'Soft warning at ≥ 80%' },
+            { value: 'hard', label: 'Hard stop at ≥ 100%' },
+          ],
+          recommendation: { value: 'soft', confidence: 'high', because: 'Avoids interrupting active runs.' },
+        },
+        {
+          id: 'readiness_exit_gate',
+          type: 'radio',
+          label: 'Readiness exit gate',
+          options: [
+            { value: 'two_runs', label: '≥ 2 green runs — zero P0s' },
+            { value: 'one_run', label: '1 green run — fast track' },
+          ],
+          recommendation: { value: 'two_runs', confidence: 'medium', because: 'Catches flaky passes.' },
+        },
+        {
+          id: 'phase0_1_defaults',
+          type: 'checkbox',
+          label: 'Phase 0/1 defaults',
+          options: [
+            { value: 'cap', label: 'Cap ≤ 5 agents' },
+            { value: 'retry', label: 'Retry → 2x backoff' },
+          ],
+          recommendation: { value: ['cap', 'retry'], confidence: 'high', because: 'Safe starting guardrails.' },
+        },
+        {
+          id: 'ambiguous_op',
+          type: 'radio',
+          label: 'Ambiguous mangled symbol (failure case)',
+          options: [
+            { value: 'ge', label: 'Score ≥ 90%' },
+            { value: 'le', label: 'Score ≤ 90%' },
+          ],
+          recommendation: { value: 'ge', confidence: 'low', because: 'Higher is better.' },
+        },
+        {
+          id: 'free_note',
+          type: 'text',
+          label: 'Free text mentioning recommended',
+        },
+      ],
+    }],
+  };
+  const mangled = [
+    '=== UNICODE PASTE ===',
+    '',
+    'DAILY_CAP_POLICY:         Hard stop at \uFFFD 100%   [\uFFFD recommended: Soft warning at \uFFFD 80% (high confidence)]',
+    'READINESS_EXIT_GATE:      >= 2 green runs - zero P0s [= recommended, medium confidence]',
+    'PHASE0_1_DEFAULTS:        Cap ? 5 agents   [!= recommended: Cap <= 5 agents | Retry -> 2x backoff (high confidence)]',
+    'AMBIGUOUS_OP:             Score \uFFFD 90%   [\uFFFD recommended: Score \uFFFD 90% (low confidence)]',
+    'FREE_NOTE:                Keep this literal [not a marker, recommended]',
+  ].join('\n');
+  const p = parseExport(mangled, unicodeSpec);
+  check(p.answers.daily_cap_policy.value === 'hard' && !p.answers.daily_cap_policy.unmatched,
+    'mangled ≥ and ≠ in radio answer + departure marker match option cleanly', JSON.stringify(p.answers.daily_cap_policy));
+  check(p.answers.daily_cap_policy.followed === false,
+    'mangled departure marker records followed=false (departed, not n/a)', String(p.answers.daily_cap_policy.followed));
+  check(p.answers.readiness_exit_gate.value === 'two_runs' && p.answers.readiness_exit_gate.followed === true,
+    'ASCII-normalized >= and - match Unicode ≥ and — option and followed=true', JSON.stringify(p.answers.readiness_exit_gate));
+  check(isDeepStrictEqual(p.answers.phase0_1_defaults.value, ['cap']) && p.answers.phase0_1_defaults.followed === false,
+    'checkbox with ? mangling and != recommended marker matches option and records departed', JSON.stringify(p.answers.phase0_1_defaults));
+  check(p.answers.ambiguous_op.unmatched === true && p.warnings.some((w) => w.includes('AMBIGUOUS_OP')),
+    'ambiguous mangled symbol refuses to guess and emits a warning', JSON.stringify(p.answers.ambiguous_op));
+  check(p.answers.free_note.value === 'Keep this literal [not a marker, recommended]',
+    'free-text answer without recommendation preserves trailing [recommended] text verbatim', JSON.stringify(p.answers.free_note));
+  check(p.warnings.length === 1, 'only the genuinely ambiguous option emits a warning', JSON.stringify(p.warnings));
+}
+
 // ── Views ──
 r = node([join(SKILL_ROOT, 'tools', 'record.mjs'), 'stats']);
 check(r.status === 0 && /high\s+followed 1\/1/.test(r.stdout) && /medium\s+followed 0\/1/.test(r.stdout), 'stats reports calibration by confidence', r.stdout);

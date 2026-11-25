@@ -25,8 +25,54 @@ export const OTHER_VALUE = '__other__';
 const NON_ANSWER_TYPES = DISPLAY_TYPES;
 const EMPTY_VALUES = new Set(['(not answered)', '(none)', '(no file)', '(not ranked)']);
 const BLOCK_HEADER_RE = /^--- (.+?) ---$/;
-const UNTOUCHED_RE = /   \[UNTOUCHED DEFAULT — not confirmed by respondent\]$/;
-const MARKER_RE = /   \[(?:= recommended, (.+?)|≠ recommended: (.+) \((.+?)\))\]$/;
+const UNTOUCHED_RE = /\s+\[UNTOUCHED DEFAULT (?:\u2014|\u2013|\uFFFD+|--|-) not confirmed by respondent\]$/;
+const FOLLOWED_MARKER_RE = /\s+\[=\s*recommended(?:,\s*(.+?))?\]$/i;
+const DEPARTED_MARKER_RE = /\s+\[(?!=\s*recommended)[^\]]*?recommended:\s*(.+?)(?:\s*\(([^()]+)\))?\]$/i;
+const ANY_REC_MARKER_RE = /\s+\[[^\]]*\brecommended\b[^\]]*\]$/i;
+
+const UNICODE_ASCII_MAP = [
+  [/\u2265/g, '>='],
+  [/\u2264/g, '<='],
+  [/\u2260/g, '!='],
+  [/\u2248/g, '~='],
+  [/\u2192/g, '->'],
+  [/\u2190/g, '<-'],
+  [/\u2194/g, '<->'],
+  [/\u00D7/g, 'x'],
+  [/[\u2212\u2013\u2014]/g, '-'],
+  [/\u2026/g, '...'],
+  [/[\u2018\u2019]/g, "'"],
+  [/[\u201C\u201D]/g, '"'],
+  [/\u00A0/g, ' '],
+];
+
+function normalizeUnicode(s) {
+  let out = String(s).normalize('NFKC');
+  for (const [re, rep] of UNICODE_ASCII_MAP) out = out.replace(re, rep);
+  return out.replace(/\s+/g, ' ').trim();
+}
+
+function escapeRe(s) {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+// Build a regex for an option label containing non-ASCII characters so copy/paste
+// mangling (e.g. ≥ -> \uFFFD, ?, >=, or mojibake bytes) still matches uniquely.
+function mangledLabelRegex(label) {
+  if (!/[^\x00-\x7F]/.test(label)) return null;
+  const parts = label.split(/([^\x00-\x7F]+)/);
+  const pattern = parts.map((part, idx) => {
+    if (!part) return '';
+    if (idx % 2 === 0) {
+      return escapeRe(part).replace(/\\ /g, '\\s+').replace(/ +/g, '\\s+');
+    }
+    const alts = new Set([escapeRe(part), '\\uFFFD+', '\\?', '[^\\x00-\\x7F]+']);
+    const norm = normalizeUnicode(part);
+    if (norm && norm !== part) alts.add(escapeRe(norm));
+    return `(?:${[...alts].join('|')})`;
+  }).join('');
+  return new RegExp(`^${pattern}$`);
+}
 
 // Same formula as buildExport: top-level questions only, branches excluded.
 export function keyWidthFor(spec) {
@@ -63,6 +109,18 @@ function matchOption(q, text) {
   if (byLabel) return String(byLabel.value);
   const byValue = opts.find((o) => o && String(o.value) === text);
   if (byValue) return String(byValue.value);
+  // Unicode comparison / punctuation normalization (e.g. ≥ <-> >=, — <-> -).
+  const normText = normalizeUnicode(text);
+  const normMatches = opts.filter((o) => o && o.label && normalizeUnicode(o.label) === normText);
+  if (normMatches.length === 1) return String(normMatches[0].value);
+  // Replacement-character / mangled non-ASCII fallback (require a unique match so
+  // two options differing only in the mangled symbol are never guessed ambiguously).
+  const mangledMatches = opts.filter((o) => {
+    if (!o || !o.label) return false;
+    const re = mangledLabelRegex(o.label);
+    return re && re.test(text.trim());
+  });
+  if (mangledMatches.length === 1) return String(mangledMatches[0].value);
   // The renderer adds "Not sure" to factual questions (exported as its value before v1.5.0).
   if (q.kind === 'factual' && !opts.some((o) => o && o.unsure) && (text === 'Not sure' || text === 'not_sure')) return 'not_sure';
   return null;
@@ -120,9 +178,18 @@ function parseValue(spec, q, text, warnings) {
       }
       // "Label — conditional text" when a reveals option was chosen.
       if (q.type === 'radio' && q.conditional) {
+        const condSep = / (?:\u2014|\u2013|\uFFFD+|--|-) /;
         for (const opt of q.options || []) {
-          if (opt && opt.reveals && text.startsWith(opt.label + ' — ')) {
+          if (!opt || !opt.reveals) continue;
+          if (text.startsWith(opt.label + ' — ')) {
             return { value: String(opt.value), conditional: text.slice(opt.label.length + 3) };
+          }
+          const sepMatch = text.match(condSep);
+          if (sepMatch) {
+            const head = text.slice(0, sepMatch.index);
+            if (matchOption({ options: [opt] }, head) === String(opt.value)) {
+              return { value: String(opt.value), conditional: text.slice(sepMatch.index + sepMatch[0].length) };
+            }
           }
         }
       }
@@ -172,12 +239,28 @@ function questionIndex(spec) {
 }
 
 function readMarker(line) {
-  const m = line.match(MARKER_RE);
-  if (!m) return { line, marker: null };
-  const marker = m[1] !== undefined
-    ? { followed: true, confidence: m[1] }
-    : { followed: false, recommendedLabels: m[2], confidence: m[3] };
-  return { line: line.slice(0, m.index), marker };
+  let m = line.match(FOLLOWED_MARKER_RE);
+  if (m) {
+    return {
+      line: line.slice(0, m.index),
+      marker: { followed: true, confidence: m[1] || null },
+    };
+  }
+  m = line.match(DEPARTED_MARKER_RE);
+  if (m) {
+    return {
+      line: line.slice(0, m.index),
+      marker: { followed: false, recommendedLabels: m[1], confidence: m[2] || null },
+    };
+  }
+  m = line.match(ANY_REC_MARKER_RE);
+  if (m) {
+    return {
+      line: line.slice(0, m.index),
+      marker: { followed: null, raw: m[0].trim() },
+    };
+  }
+  return { line, marker: null };
 }
 
 // Read "KEY: value" entries plus their continuation lines. A line at column 0
@@ -341,10 +424,13 @@ function applyEntries(entries, spec, index, result) {
     if (!a) { result.warnings.push(`${e.key}: appears before its question`); continue; }
     if (sfx[2] === 'NOTE') a.note = text;
     else {
-      const sepAt = text.indexOf(' — ');
-      const label = sepAt === -1 ? text : text.slice(0, sepAt);
+      const sepMatch = text.match(/ (?:\u2014|\u2013|\uFFFD+|--|-) /);
+      const label = sepMatch ? text.slice(0, sepMatch.index) : text;
       const kind = CRITIQUE_KINDS.find((c) => c.label === label);
-      a.flag = { kind: kind ? kind.value : label, note: sepAt === -1 ? '' : text.slice(sepAt + 3) };
+      a.flag = {
+        kind: kind ? kind.value : label,
+        note: sepMatch ? text.slice(sepMatch.index + sepMatch[0].length) : '',
+      };
     }
   }
 }
@@ -366,11 +452,17 @@ function interpretAnswer(spec, q, key, section, viaBranch, text, warnings) {
     body = [lines[0].replace(UNTOUCHED_RE, ''), ...lines.slice(1)].join('\n');
   }
   // The marker is on the key's line; a file upload appends it after its data URL.
-  const markerLineIdx = q.type === 'file-upload' ? lines.length - 1 : 0;
-  const bodyLines = body.split('\n');
-  const { line: cleaned, marker } = readMarker(bodyLines[markerLineIdx]);
-  bodyLines[markerLineIdx] = cleaned;
-  body = bodyLines.join('\n');
+  // Only strip recommendation markers on questions that actually have one, so
+  // free-text answers ending in "[...recommended...]" are preserved verbatim.
+  let marker = null;
+  if (q.recommendation) {
+    const markerLineIdx = q.type === 'file-upload' ? lines.length - 1 : 0;
+    const bodyLines = body.split('\n');
+    const stripped = readMarker(bodyLines[markerLineIdx]);
+    bodyLines[markerLineIdx] = stripped.line;
+    marker = stripped.marker;
+    body = bodyLines.join('\n');
+  }
   if (EMPTY_VALUES.has(body)) {
     a.status = 'unanswered';
     return a;
@@ -378,12 +470,22 @@ function interpretAnswer(spec, q, key, section, viaBranch, text, warnings) {
   Object.assign(a, parseValue(spec, q, body, warnings));
   if (q.recommendation) {
     const rv = q.recommendation.value;
+    const recVals = Array.isArray(rv) ? rv.map(String) : [String(rv)];
     a.recommendation = {
-      value: Array.isArray(rv) ? rv.map(String) : String(rv),
+      value: Array.isArray(rv) ? recVals : String(rv),
       confidence: q.recommendation.confidence || null,
       because: q.recommendation.because || null,
     };
-    a.followed = marker ? marker.followed : null;
+    if (marker && typeof marker.followed === 'boolean') {
+      a.followed = marker.followed;
+    } else if (!a.unmatched && a.status === 'answered') {
+      const chosen = Array.isArray(a.value) ? a.value.map(String) : (a.value == null ? [] : [String(a.value)]);
+      a.followed = chosen.length > 0
+        ? (chosen.length === recVals.length && chosen.every((c) => recVals.includes(c)))
+        : null;
+    } else {
+      a.followed = null;
+    }
   }
   return a;
 }
