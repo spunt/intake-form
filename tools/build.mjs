@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
-import { loadSpec, buildFormHtml } from './lib/build-form.mjs';
+import { loadSpec, buildFormHtml, lintRelativeSources } from './lib/build-form.mjs';
 import { registerForm } from './lib/records.mjs';
 
 function parseArgs(argv) {
@@ -55,6 +55,10 @@ try {
 } catch (err) {
   console.error(`[build] spec error:\n${err.message}`);
   process.exit(1);
+}
+
+for (const w of lintRelativeSources(spec, outPath)) {
+  console.warn(`[build] warning: ${w}`);
 }
 
 let formId = null;

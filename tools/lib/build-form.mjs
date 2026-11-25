@@ -1,4 +1,5 @@
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import { dirname, join, resolve, basename } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -250,6 +251,10 @@ export function validateSpec(spec) {
     if (q.type === 'scale' && !Array.isArray(q.options) && !Array.isArray(q.labels) && !Array.isArray(q.anchors)) {
       errors.push(`${where}: scale requires options, labels, or anchors`);
     }
+    if (q.type === 'embedded-media' && typeof q.src === 'string' &&
+      /^data:image\/svg\+xml\b/i.test(q.src.trim()) && q.src.includes('#')) {
+      errors.push(`${where}: embedded-media data:image/svg+xml URI contains a literal "#" (browsers treat "#" as a URL fragment and truncate the SVG; percent-encode "#" as "%23" or use base64)`);
+    }
     if (q.type === 'table') {
       if (!Array.isArray(q.columns) || q.columns.length === 0) {
         errors.push(`${where}: table requires a non-empty columns array`);
@@ -361,6 +366,40 @@ export function validateSpec(spec) {
     }
   }
   return { ok: errors.length === 0, errors, warnings };
+}
+
+// Warn when any relative sources[].url (at spec root or on any question/branch)
+// does not resolve to an existing file relative to the output HTML directory.
+export function lintRelativeSources(spec, outPath) {
+  const warnings = [];
+  if (!spec || typeof spec !== 'object' || !outPath) return warnings;
+  const outDir = dirname(resolve(outPath));
+  const checkList = (list, where) => {
+    if (!Array.isArray(list)) return;
+    list.forEach((item, idx) => {
+      const raw = typeof item === 'string' ? item : item?.url;
+      if (typeof raw !== 'string') return;
+      const u = raw.trim();
+      if (!u) return;
+      // Ignore external URLs, file: URIs, protocol-relative URLs, root-absolute paths, and in-page anchors.
+      if (/^(?:[a-z][a-z0-9+.-]*:|\/\/|\/|#)/i.test(u)) return;
+      const pathPart = u.split(/[?#]/)[0];
+      if (!pathPart) return;
+      let decoded = pathPart;
+      try { decoded = decodeURIComponent(pathPart); } catch {}
+      const target = resolve(outDir, decoded);
+      if (!existsSync(target)) {
+        warnings.push(`${where}[${idx}]: relative url ${JSON.stringify(u)} does not resolve to an existing file relative to --out (checked ${target})`);
+      }
+    });
+  };
+  checkList(spec.sources, 'spec.sources');
+  for (const { question: q } of iterQuestions(spec)) {
+    if (!q || !q.sources) continue;
+    const where = q.id ? `question "${q.id}".sources` : 'question.sources';
+    checkList(q.sources, where);
+  }
+  return warnings;
 }
 
 export async function loadSpec(specPath) {

@@ -8,6 +8,7 @@
     "axe": "node axe-audit.mjs",
     "reach": "node reach-test.mjs",
     "record": "node record-test.mjs",
+    "build-lint": "node build-lint-test.mjs",
     "demo-gif": "node demo-gif.mjs"
   },
   "dependencies": {
