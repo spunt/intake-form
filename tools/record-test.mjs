@@ -382,6 +382,86 @@ check(idx.some((e) => e.event === 'asked' && e.formId === formId) && idx.some((e
   check(p.warnings.length === 1, 'only the genuinely ambiguous option emits a warning', JSON.stringify(p.warnings));
 }
 
+// ── Space-collapsed pastes after KEY: never truncate values or notes (intake-form#7) ──
+{
+  const collapsedSpec = {
+    title: 'Turn UI Re-Basing Intake',
+    exportTitle: 'TURN UI RE-BASING',
+    sections: [{
+      name: 'Navigation',
+      questions: [
+        {
+          id: 'sidebar_destinations',
+          type: 'radio',
+          label: 'Sidebar destinations',
+          options: [
+            { value: 'five', label: '5 work destinations — Inbox, Queue, Runs, Projects, Settings' },
+            { value: 'three', label: '3 work destinations — Inbox, Runs, Settings' },
+          ],
+          recommendation: { value: 'five', confidence: 'high', because: 'Matches daily workflow.' },
+        },
+        {
+          id: 'scope',
+          type: 'radio',
+          label: 'Rollout scope',
+          options: [
+            { value: 'small', label: 'Small focused change in sidebar navigation' },
+            { value: 'full', label: 'Full sidebar overhaul' },
+          ],
+        },
+        {
+          id: 'bad_choice',
+          type: 'radio',
+          label: 'Invalid option failure case',
+          options: [
+            { value: 'alpha', label: 'Alpha release channel' },
+            { value: 'beta', label: 'Beta release channel' },
+          ],
+        },
+      ],
+    }],
+  };
+  const collapsed = [
+    '=== TURN UI RE-BASING ===',
+    'Form id: 2026-11-24-turn-ui-rebasing-intake-875819',
+    '',
+    '--- FORM_CRITIQUE (read first) ---',
+    'PROBLEM: Too specific / in the weeds',
+    'DETAIL: Keep focus on top-level navigation first',
+    ' Second line of critique detail',
+    '',
+    'SIDEBAR_DESTINATIONS: 5 work destinations — Inbox, Queue, Runs, Projects, Settings [= recommended, high confidence]',
+    'SIDEBAR_DESTINATIONS_NOTE: Keep inbox pinned at top',
+    ' Second line of note',
+    'SCOPE:\tSmall focused change in sidebar navigation',
+    'SCOPE_NOTE: Keep inbox pinned at the very top',
+    'BAD_CHOICE: Gamma nonexistent release channel',
+  ].join('\n');
+  const p = parseExport(collapsed, collapsedSpec);
+  check(p.answers.sidebar_destinations.value === 'five' && !p.answers.sidebar_destinations.unmatched && p.answers.sidebar_destinations.followed === true,
+    'space-collapsed long-key radio answer matches option without truncation', JSON.stringify(p.answers.sidebar_destinations));
+  check(p.answers.sidebar_destinations.note === 'Keep inbox pinned at top\nSecond line of note',
+    'space-collapsed multi-line NOTE keeps full text', JSON.stringify(p.answers.sidebar_destinations.note));
+  check(p.answers.scope.value === 'small' && !p.answers.scope.unmatched,
+    'tab-separated short-key answer matches option without clipping to keyWidth', JSON.stringify(p.answers.scope));
+  check(p.answers.scope.note === 'Keep inbox pinned at the very top',
+    'space-collapsed short-key NOTE keeps full text without clipping', JSON.stringify(p.answers.scope.note));
+  check(isDeepStrictEqual(p.critique, { problems: ['too_specific'], detail: 'Keep focus on top-level navigation first\nSecond line of critique detail' }),
+    'space-collapsed FORM_CRITIQUE PROBLEM and DETAIL parse without truncation', JSON.stringify(p.critique));
+  // Failure-case behavioral check: genuinely invalid option still fails and reports the full unclipped string
+  check(p.answers.bad_choice.unmatched === true && p.answers.bad_choice.value === 'Gamma nonexistent release channel',
+    'genuinely unmatched option in space-collapsed paste stays unmatched with full unclipped value', JSON.stringify(p.answers.bad_choice));
+  check(p.warnings.length === 1 && p.warnings[0].includes('Gamma nonexistent release channel'),
+    'only the genuinely invalid option emits a warning, citing the full unclipped text', JSON.stringify(p.warnings));
+
+  // Full roundtrip export with all consecutive spaces collapsed parses cleanly with zero warnings
+  const fullCollapsed = exportText.replace(/ {2,}/g, ' ');
+  const pFull = parseExport(fullCollapsed, JSON.parse(await readFile(join(store, 'forms', formId, 'spec.json'), 'utf8')));
+  check(pFull.warnings.length === 0, 'full record-roundtrip export with all consecutive spaces collapsed raises zero warnings', JSON.stringify(pFull.warnings));
+  check(pFull.answers.pick_rec.value === 'skill' && pFull.answers.seg.value === 'fail' && pFull.answers.sc.value === 4 && pFull.answers.skipme.status === 'skipped',
+    'full space-collapsed record-roundtrip export preserves choice, scale, and skipped answers', JSON.stringify({ pick_rec: pFull.answers.pick_rec.value, seg: pFull.answers.seg.value, sc: pFull.answers.sc.value, skipme: pFull.answers.skipme.status }));
+}
+
 // ── Views ──
 r = node([join(SKILL_ROOT, 'tools', 'record.mjs'), 'stats']);
 check(r.status === 0 && /high\s+followed 1\/1/.test(r.stdout) && /medium\s+followed 0\/1/.test(r.stdout), 'stats reports calibration by confidence', r.stdout);

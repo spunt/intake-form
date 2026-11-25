@@ -92,7 +92,7 @@ function exportKey(q) {
 
 function stripIndent(line, width) {
   let n = 0;
-  while (n < width && line[n] === ' ') n++;
+  while (n < width && (line[n] === ' ' || line[n] === '\t' || line[n] === '\u00A0')) n++;
   return line.slice(n);
 }
 
@@ -273,13 +273,14 @@ function readEntries(lines, start, width, isKnownKey, lenient = false, warnings 
   const entries = [];
   const keyOf = (l) => { const m = l.match(/^([^\s:][^:]*):(.*)$/); return m && isKnownKey(m[1]) ? m : null; };
   const absorbable = (l) => lenient && entries.length > 0 && l.trim() !== '' && !BLOCK_HEADER_RE.test(l.trim()) && !keyOf(l);
+  const isIndented = (l) => l.startsWith(' ') || l.startsWith('\t') || l.startsWith('\u00A0');
   let i = start;
   for (; i < lines.length; i++) {
     const line = lines[i];
     if (line === '' || /^\s+$/.test(line)) {
       let j = i + 1;
       while (j < lines.length && lines[j].trim() === '') j++;
-      if (entries.length && j < lines.length && (lines[j].startsWith(' ') || absorbable(lines[j]))) {
+      if (entries.length && j < lines.length && (isIndented(lines[j]) || absorbable(lines[j]))) {
         for (let k = i; k < j; k++) entries[entries.length - 1].lines.push('');
         i = j - 1;
         continue;
@@ -292,7 +293,7 @@ function readEntries(lines, start, width, isKnownKey, lenient = false, warnings 
       }
       break;
     }
-    if (line.startsWith(' ')) {
+    if (isIndented(line)) {
       if (entries.length) entries[entries.length - 1].lines.push(stripIndent(line, width));
       continue;
     }
@@ -303,8 +304,11 @@ function readEntries(lines, start, width, isKnownKey, lenient = false, warnings 
       continue;
     }
     if (!m) break;
-    const valueStart = Math.max(width, m[1].length + 1);
-    const first = line.length > valueStart ? line.slice(valueStart) : m[2].replace(/^ +/, '');
+    // Strip at most the column padding of actual whitespace after `:`. Keeps
+    // intentional leading spaces on intact exports while never clipping answer
+    // text when a paste medium collapses spaces after `KEY:`.
+    const pad = Math.max(1, width - (m[1].length + 1));
+    const first = stripIndent(m[2], pad);
     entries.push({ key: m[1], lines: [first] });
     // A file upload exports "[name | mime | size]" and then its data URL flush left.
     if (isFileKey(m[1]) && /^\[.+ \| .+ \| .+\]$/.test(first) && i + 1 < lines.length) {
