@@ -86,6 +86,17 @@ export function keyWidthFor(spec) {
   return w;
 }
 
+export function baselineKeyWidthFor(spec) {
+  let w = 16;
+  for (const sec of spec.sections || []) {
+    for (const q of sec.questions || []) {
+      if (!NON_ANSWER_TYPES.has(q.type)) continue;
+      w = Math.max(w, String(q.exportKey || q.id).toUpperCase().length + 7);
+    }
+  }
+  return w;
+}
+
 function exportKey(q) {
   return String(q.exportKey || q.id).toUpperCase();
 }
@@ -238,6 +249,15 @@ function questionIndex(spec) {
   return byKey;
 }
 
+function displayIndex(spec) {
+  const byKey = new Map();
+  for (const { question: q, sectionName } of iterQuestions(spec)) {
+    if (!q || !NON_ANSWER_TYPES.has(q.type)) continue;
+    byKey.set(exportKey(q), { q, section: sectionName });
+  }
+  return byKey;
+}
+
 function readMarker(line) {
   let m = line.match(FOLLOWED_MARKER_RE);
   if (m) {
@@ -322,9 +342,11 @@ export function parseExport(text, spec) {
   const warnings = [];
   const lines = String(text).replace(/\r\n?/g, '\n').split('\n');
   const width = keyWidthFor(spec);
+  const bWidth = baselineKeyWidthFor(spec);
   const index = questionIndex(spec);
+  const dIndex = displayIndex(spec);
   const result = {
-    title: null, formId: null, critique: null, answers: {}, order: [],
+    title: null, formId: null, source: null, critique: null, baseline: {}, answers: {}, order: [],
     knownContext: [], routing: {}, recordFooter: false, warnings,
   };
 
@@ -334,11 +356,18 @@ export function parseExport(text, spec) {
   i++;
   const idLine = (lines[i] || '').match(/^Form id: (\S+)\s*$/);
   if (idLine) { result.formId = idLine[1]; i++; }
+  const srcLine = (lines[i] || '').match(/^Source:\s*(.+?)\s*$/);
+  if (srcLine) { result.source = srcLine[1]; i++; }
 
   const knownKey = (k) => {
     if (index.has(k)) return true;
     const base = k.replace(/_(NOTE|FLAG)$/, '');
     return base !== k && index.has(base);
+  };
+  const knownBaselineKey = (k) => {
+    if (dIndex.has(k)) return true;
+    const base = k.replace(/_NOTE$/, '');
+    return base !== k && dIndex.has(base);
   };
 
   let sawAnswers = false;
@@ -362,6 +391,35 @@ export function parseExport(text, spec) {
               return k ? k.value : label;
             });
           } else result.critique.detail = v;
+        }
+        i = next;
+      } else if (name === 'BASELINE_ALIGNMENT') {
+        const { entries, next } = readEntries(lines, i, bWidth, knownBaselineKey, false, warnings);
+        for (const e of entries) {
+          const textVal = e.lines.join('\n');
+          if (dIndex.has(e.key)) {
+            const { q, section } = dIndex.get(e.key);
+            const rawStance = textVal.trim().toLowerCase();
+            const stance = rawStance === 'agree' || rawStance === 'disagree' ? rawStance : null;
+            result.baseline[q.id] = result.baseline[q.id] || {
+              id: q.id, key: e.key, type: q.type,
+              label: q.title || q.tocLabel || q.label || q.id,
+              section, stance: null, note: null,
+            };
+            result.baseline[q.id].stance = stance;
+          } else if (e.key.endsWith('_NOTE')) {
+            const base = e.key.slice(0, -5);
+            const info = dIndex.get(base);
+            if (info) {
+              const { q, section } = info;
+              result.baseline[q.id] = result.baseline[q.id] || {
+                id: q.id, key: base, type: q.type,
+                label: q.title || q.tocLabel || q.label || q.id,
+                section, stance: null, note: null,
+              };
+              result.baseline[q.id].note = textVal;
+            }
+          }
         }
         i = next;
       } else if (name === 'Context already known') {

@@ -130,18 +130,23 @@ try {
   await page.keyboard.press('Escape');
 
   toc = await page.evaluate(() => {
-    const items = [...document.querySelectorAll('.toc-item')].map((el) => ({
+    const items = [...document.querySelectorAll('.toc-item:not(.is-review)')].map((el) => ({
       label: (el.querySelector('.toc-item-label')?.textContent || '').trim(),
       display: el.classList.contains('is-display'),
       clickable: el.tagName === 'BUTTON' && !el.disabled,
     }));
-    const counts = [...document.querySelectorAll('.toc-group')].map((g) => ({
+    const counts = [...document.querySelectorAll('.toc-group:not(.is-review)')].map((g) => ({
       section: (g.querySelector('.toc-section-name')?.textContent || '').trim(),
       count: (g.querySelector('.toc-count')?.textContent || '').trim(),
-      inputs: g.querySelectorAll('.toc-item:not(.is-display)').length,
+      inputs: g.querySelectorAll('.toc-item:not(.is-display):not(.is-review)').length,
       displays: g.querySelectorAll('.toc-item.is-display').length,
     }));
-    return { items, counts };
+    const reviewEl = document.querySelector('.toc-item.is-review');
+    const reviewItem = reviewEl ? {
+      label: (reviewEl.querySelector('.toc-item-label')?.textContent || '').trim(),
+      clickable: reviewEl.tagName === 'BUTTON' && !reviewEl.disabled,
+    } : null;
+    return { items, counts, reviewItem };
   });
 
   const readActions = () => page.evaluate(() => {

@@ -128,7 +128,7 @@ await page.fill('#critique-panel textarea.critique-note', TEXT.critique);
 await page.locator('#critique-panel .btn-primary').click();
 
 const browserState = await page.evaluate(() => {
-  window.buildExport('export-text-grouped');
+  window.buildExport('export-text-grouped', { fullContext: true });
   return {
     exportText: document.getElementById('export-text-grouped').textContent,
     state: JSON.parse(JSON.stringify(window.state)),

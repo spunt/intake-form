@@ -401,6 +401,18 @@ export function renderDecisions({ spec, parsed, meta, store }) {
     out.push('Treat the answers below as provisional until the form is redone at the right level.', '');
   }
 
+  const baselineItems = Object.values(parsed.baseline || {});
+  if (baselineItems.length) {
+    out.push('## Baseline alignment', '');
+    for (const b of baselineItems) {
+      const stance = b.stance ? b.stance.toUpperCase() : 'NOTE';
+      out.push(`### ${b.label} \`${b.key}\``, '');
+      out.push(`- **Stance:** ${stance}`);
+      if (b.note) out.push('', quote(b.note));
+      out.push('');
+    }
+  }
+
   const decided = [];
   let section = null;
   for (const sec of spec.sections || []) {

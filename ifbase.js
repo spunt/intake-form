@@ -17,7 +17,9 @@
   var checkboxSets = {};
   var skipped = {};        // qId -> { reason: string }  — explicit skips (see § Skip)
   var flags = {};          // qId -> { kind: string, note: string } — per-question meta-feedback
+  var reactions = {};      // display qId -> { stance: 'agree' | 'disagree' | null, note: string, noteOpen?: boolean }
   var formCritique = {};   // form-level meta-feedback: { kinds: [], note: '' }
+  var includeFullContext = false; // Export toggle: compact (answers only) by default; opt-in for cold-agent handoff
   var currentQ = 1;
   var TOTAL_Q = 1;
   var SECTION_NAMES = ['Review'];
@@ -32,6 +34,7 @@
   window.checkboxSets = checkboxSets;
   window.skipped = skipped;
   window.flags = flags;
+  window.reactions = reactions;
 
   // ── Ephemeral feedback-surface/v1 credential ingestion ──
   function decodeBase64UrlUtf8(b64u) {
@@ -589,6 +592,14 @@
     exportSec.appendChild(buildExportBox('export-text-grouped', 'copy-fb-g'));
     grouped.appendChild(exportSec);
 
+    // Keep grouped review & export live as the respondent interacts in All-sections view.
+    ['input', 'change', 'click'].forEach(function (evName) {
+      grouped.addEventListener(evName, function (e) {
+        if (e.target && exportSec.contains(e.target)) return;
+        scheduleGroupedRefresh();
+      });
+    });
+
     // ── Sidebar TOC + critique panel ──
     STEPS = steps;
     var shell = document.getElementById('if-shell') || document.body;
@@ -693,6 +704,13 @@
       wrap.appendChild(buildCommentary(q, layoutPrefix));
     }
 
+    // Baseline alignment (Agree / Disagree + note + quote-selection) for display blocks.
+    if (shouldAddBaselineReaction(q)) {
+      wrap.dataset.baselineRespondable = '1';
+      wrap.appendChild(buildBaselineReaction(q, layoutPrefix));
+      ensureBaselineQuoteChip();
+    }
+
     // Skip + flag row. Display-only types have nothing to skip or answer.
     if (!isDisplay) {
       var meta = document.createElement('div');
@@ -704,6 +722,327 @@
       if (flags[q.id]) wrap.classList.add('is-flagged');
     }
     return wrap;
+  }
+
+  // ── Baseline alignment on display blocks (Agree / Disagree + note + quote chip) ──
+  function shouldAddBaselineReaction(q) {
+    if (!isDisplayType(q.type)) return false;
+    if (q.respondable === false) return false;
+    if (SPEC && SPEC.baselineReactions === false && q.respondable !== true) return false;
+    return true;
+  }
+
+  function hasBaselineReaction(r) {
+    return !!(r && (r.stance || (r.note && r.note.trim())));
+  }
+
+  function getBaselineReaction(qid) {
+    if (!reactions[qid]) reactions[qid] = { stance: null, note: '', noteOpen: false };
+    return reactions[qid];
+  }
+
+  function syncBaselineReaction(qid) {
+    var r = reactions[qid] || { stance: null, note: '', noteOpen: false };
+    var showNote = !!(r.stance === 'disagree' || (r.note && r.note.trim()) || r.noteOpen);
+    document.querySelectorAll('.question[data-question-id="' + qid + '"]').forEach(function (w) {
+      w.classList.toggle('is-baseline-agree', r.stance === 'agree');
+      w.classList.toggle('is-baseline-disagree', r.stance === 'disagree');
+      w.classList.toggle('is-baseline-noted', !!(r.note && r.note.trim()));
+
+      var agreeBtn = w.querySelector('.baseline-btn-agree');
+      var disagreeBtn = w.querySelector('.baseline-btn-disagree');
+      if (agreeBtn) {
+        agreeBtn.classList.toggle('active', r.stance === 'agree');
+        agreeBtn.setAttribute('aria-pressed', r.stance === 'agree' ? 'true' : 'false');
+      }
+      if (disagreeBtn) {
+        disagreeBtn.classList.toggle('active', r.stance === 'disagree');
+        disagreeBtn.setAttribute('aria-pressed', r.stance === 'disagree' ? 'true' : 'false');
+      }
+
+      var noteBtn = w.querySelector('.baseline-note-btn');
+      if (noteBtn) {
+        var hasText = !!(r.note && r.note.trim());
+        noteBtn.textContent = showNote ? (hasText ? 'Note' : 'Hide note') : 'Add note';
+        noteBtn.classList.toggle('active', showNote || hasText);
+        noteBtn.setAttribute('aria-expanded', showNote ? 'true' : 'false');
+      }
+
+      var noteWrap = w.querySelector('.baseline-note-wrap');
+      if (noteWrap) {
+        noteWrap.hidden = !showNote;
+        var ta = noteWrap.querySelector('textarea.baseline-note-input');
+        if (ta) {
+          if (ta.value !== (r.note || '')) ta.value = r.note || '';
+          if (showNote) autoGrow(ta);
+        }
+      }
+    });
+    refreshTOC();
+    scheduleGroupedRefresh();
+  }
+
+  function focusVisibleBaselineNote(qid) {
+    var tas = document.querySelectorAll('.question[data-question-id="' + qid + '"] textarea.baseline-note-input');
+    for (var i = 0; i < tas.length; i++) {
+      if (tas[i].getClientRects().length) {
+        tas[i].focus();
+        var len = tas[i].value.length;
+        try { tas[i].setSelectionRange(len, len); } catch (_) {}
+        autoGrow(tas[i]);
+        return;
+      }
+    }
+  }
+
+  function buildBaselineReaction(q, layoutPrefix) {
+    var r = getBaselineReaction(q.id);
+    var box = document.createElement('div');
+    box.className = 'baseline-reaction';
+    box.dataset.baselineFor = q.id;
+
+    var bar = document.createElement('div');
+    bar.className = 'baseline-bar';
+
+    var cue = document.createElement('span');
+    cue.className = 'baseline-cue';
+    cue.textContent = q.reactionPrompt || 'Alignment (optional — highlight text above to quote)';
+    bar.appendChild(cue);
+
+    var controls = document.createElement('div');
+    controls.className = 'baseline-controls';
+
+    var toggle = document.createElement('div');
+    toggle.className = 'baseline-toggle';
+    toggle.setAttribute('role', 'group');
+    toggle.setAttribute('aria-label', 'Alignment with ' + (q.title || q.tocLabel || q.id));
+
+    var agreeBtn = document.createElement('button');
+    agreeBtn.type = 'button';
+    agreeBtn.className = 'baseline-btn baseline-btn-agree' + (r.stance === 'agree' ? ' active' : '');
+    agreeBtn.textContent = 'Agree';
+    agreeBtn.setAttribute('aria-pressed', r.stance === 'agree' ? 'true' : 'false');
+    agreeBtn.addEventListener('click', function () {
+      var cur = getBaselineReaction(q.id);
+      cur.stance = cur.stance === 'agree' ? null : 'agree';
+      syncBaselineReaction(q.id);
+    });
+
+    var disagreeBtn = document.createElement('button');
+    disagreeBtn.type = 'button';
+    disagreeBtn.className = 'baseline-btn baseline-btn-disagree' + (r.stance === 'disagree' ? ' active' : '');
+    disagreeBtn.textContent = 'Disagree';
+    disagreeBtn.setAttribute('aria-pressed', r.stance === 'disagree' ? 'true' : 'false');
+    disagreeBtn.addEventListener('click', function () {
+      var cur = getBaselineReaction(q.id);
+      var turningOn = cur.stance !== 'disagree';
+      cur.stance = turningOn ? 'disagree' : null;
+      if (turningOn) cur.noteOpen = true;
+      syncBaselineReaction(q.id);
+      if (turningOn) focusVisibleBaselineNote(q.id);
+    });
+
+    toggle.appendChild(agreeBtn);
+    toggle.appendChild(disagreeBtn);
+    controls.appendChild(toggle);
+
+    var noteBtn = document.createElement('button');
+    noteBtn.type = 'button';
+    noteBtn.className = 'baseline-note-btn';
+    noteBtn.textContent = 'Add note';
+    noteBtn.setAttribute('aria-expanded', 'false');
+    noteBtn.addEventListener('click', function () {
+      var cur = getBaselineReaction(q.id);
+      var isOpen = !!(cur.stance === 'disagree' || (cur.note && cur.note.trim()) || cur.noteOpen);
+      if (isOpen && !(cur.note && cur.note.trim()) && cur.stance !== 'disagree') {
+        cur.noteOpen = false;
+        syncBaselineReaction(q.id);
+      } else {
+        cur.noteOpen = true;
+        syncBaselineReaction(q.id);
+        focusVisibleBaselineNote(q.id);
+      }
+    });
+    controls.appendChild(noteBtn);
+
+    bar.appendChild(controls);
+    box.appendChild(bar);
+
+    var noteWrap = document.createElement('div');
+    noteWrap.className = 'baseline-note-wrap';
+    noteWrap.hidden = !(r.stance === 'disagree' || (r.note && r.note.trim()) || r.noteOpen);
+
+    var ta = document.createElement('textarea');
+    ta.className = 'baseline-note-input commentary-input';
+    ta.rows = 2;
+    ta.placeholder = "What's off, missing, or needs clarification? (Highlight any text above to quote it)";
+    ta.setAttribute('aria-label', 'Baseline comment for ' + (q.title || q.tocLabel || q.id));
+    ta.dataset.baselineQid = q.id;
+    ta.dataset.layout = layoutPrefix || '';
+    ta.value = r.note || '';
+    ta.addEventListener('input', function () {
+      var cur = getBaselineReaction(q.id);
+      cur.note = ta.value;
+      syncBaselineReaction(q.id);
+    });
+    noteWrap.appendChild(ta);
+    box.appendChild(noteWrap);
+
+    return box;
+  }
+
+  // Shared floating "Quote in comment" chip for text selections inside respondable display blocks.
+  var baselineQuoteChip = null;
+  var pendingBaselineQuote = null;
+
+  function hideBaselineQuoteChip() {
+    pendingBaselineQuote = null;
+    if (baselineQuoteChip) {
+      baselineQuoteChip.hidden = true;
+      baselineQuoteChip.setAttribute('aria-hidden', 'true');
+    }
+  }
+
+  function findRespondableBlock(node) {
+    var el = node && node.nodeType === 3 ? node.parentElement : node;
+    if (!el || typeof el.closest !== 'function') return null;
+    if (el.closest('.baseline-reaction')) return null;
+    var qWrap = el.closest('.question[data-baseline-respondable="1"]');
+    return qWrap || null;
+  }
+
+  // On triple-click (paragraph selection), browsers often place range.endContainer at
+  // offset 0 of the following sibling (e.g. .baseline-reaction or the next block).
+  // Walk back to the actual last node included in the range.
+  function effectiveRangeEndNode(range) {
+    var node = range.endContainer;
+    if (range.endOffset > 0) {
+      if (node.nodeType === 1 && node.childNodes && range.endOffset <= node.childNodes.length) {
+        return node.childNodes[range.endOffset - 1] || node;
+      }
+      return node;
+    }
+    var cur = node;
+    while (cur && cur !== range.commonAncestorContainer) {
+      if (cur.previousSibling) {
+        cur = cur.previousSibling;
+        while (cur.lastChild) cur = cur.lastChild;
+        return cur;
+      }
+      cur = cur.parentNode;
+    }
+    return range.startContainer;
+  }
+
+  function updateBaselineQuoteChip() {
+    if (!baselineQuoteChip) return;
+    var sel = window.getSelection ? window.getSelection() : null;
+    if (!sel || sel.isCollapsed || sel.rangeCount === 0) {
+      hideBaselineQuoteChip();
+      return;
+    }
+    var raw = String(sel.toString() || '').replace(/\s+/g, ' ').trim();
+    if (raw.length < 3) {
+      hideBaselineQuoteChip();
+      return;
+    }
+    var range = sel.getRangeAt(0);
+    var b1 = findRespondableBlock(range.startContainer);
+    var b2 = findRespondableBlock(effectiveRangeEndNode(range));
+    if (!b1 || b1 !== b2) {
+      hideBaselineQuoteChip();
+      return;
+    }
+    var qid = b1.dataset.questionId;
+    if (!qid) { hideBaselineQuoteChip(); return; }
+
+    var rect = range.getBoundingClientRect();
+    if (!rect || (rect.width === 0 && rect.height === 0)) {
+      var rects = range.getClientRects();
+      rect = rects && rects.length ? rects[0] : null;
+    }
+    if (!rect || (rect.width === 0 && rect.height === 0)) {
+      hideBaselineQuoteChip();
+      return;
+    }
+    var quote = raw.length > 280 ? raw.slice(0, 277).trimEnd() + '…' : raw;
+    pendingBaselineQuote = { qid: qid, quote: quote };
+
+    baselineQuoteChip.hidden = false;
+    baselineQuoteChip.setAttribute('aria-hidden', 'false');
+    var chipW = baselineQuoteChip.offsetWidth || 140;
+    var chipH = baselineQuoteChip.offsetHeight || 30;
+    var left = Math.max(12, Math.min(window.innerWidth - chipW - 12, rect.left + (rect.width / 2) - (chipW / 2)));
+    var top = rect.top - chipH - 8;
+    if (top < 12) top = rect.bottom + 8;
+    baselineQuoteChip.style.left = Math.round(left) + 'px';
+    baselineQuoteChip.style.top = Math.round(top) + 'px';
+  }
+
+  function ensureBaselineQuoteChip() {
+    if (baselineQuoteChip) return;
+    var chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'baseline-quote-chip';
+    chip.textContent = 'Quote in comment';
+    chip.hidden = true;
+    chip.setAttribute('aria-hidden', 'true');
+    chip.addEventListener('mousedown', function (e) {
+      // Keep the browser selection alive until click fires.
+      e.preventDefault();
+    });
+    chip.addEventListener('click', function () {
+      if (!pendingBaselineQuote) return;
+      var qid = pendingBaselineQuote.qid;
+      var quotedLine = '> "' + pendingBaselineQuote.quote + '"\n';
+      var cur = getBaselineReaction(qid);
+      var existing = cur.note || '';
+      if (existing && !existing.endsWith('\n')) existing += '\n\n';
+      else if (existing && !existing.endsWith('\n\n')) existing += '\n';
+      cur.note = existing + quotedLine;
+      cur.noteOpen = true;
+      hideBaselineQuoteChip();
+      try { if (window.getSelection) window.getSelection().removeAllRanges(); } catch (_) {}
+      syncBaselineReaction(qid);
+      focusVisibleBaselineNote(qid);
+    });
+    document.body.appendChild(chip);
+    baselineQuoteChip = chip;
+
+    var quoteMouseDown = false;
+    var selChangeTimer = null;
+    function scheduleQuoteChipUpdate(delay) {
+      if (selChangeTimer) clearTimeout(selChangeTimer);
+      selChangeTimer = setTimeout(function () {
+        selChangeTimer = null;
+        if (!quoteMouseDown) updateBaselineQuoteChip();
+      }, delay || 0);
+    }
+
+    document.addEventListener('mousedown', function (e) {
+      if (e.target === baselineQuoteChip) return;
+      quoteMouseDown = true;
+      hideBaselineQuoteChip();
+    });
+    document.addEventListener('mouseup', function (e) {
+      quoteMouseDown = false;
+      if (e.target === baselineQuoteChip) return;
+      scheduleQuoteChipUpdate(10);
+    });
+    document.addEventListener('dblclick', function (e) {
+      if (e.target === baselineQuoteChip) return;
+      scheduleQuoteChipUpdate(20);
+    });
+    document.addEventListener('selectionchange', function () {
+      if (quoteMouseDown) return;
+      scheduleQuoteChipUpdate(40);
+    });
+    document.addEventListener('keyup', function (e) {
+      if (e.key === 'Escape') { hideBaselineQuoteChip(); return; }
+      if (e.shiftKey || e.key === 'Shift') scheduleQuoteChipUpdate(10);
+    });
+    window.addEventListener('scroll', hideBaselineQuoteChip, true);
+    window.addEventListener('resize', hideBaselineQuoteChip);
   }
 
   // ── Commentary (auto-attached to non-open-ended questions) ──
@@ -754,7 +1093,7 @@
 
   function regrowVisible(root) {
     if (!root) return;
-    root.querySelectorAll('textarea.other-input, textarea.commentary-input').forEach(autoGrow);
+    root.querySelectorAll('textarea.other-input, textarea.commentary-input, textarea.baseline-note-input').forEach(autoGrow);
   }
 
   // Factual questions get an explicit "Not sure" escape hatch, because a user can
@@ -2203,16 +2542,19 @@
         // status and are excluded from the section's done/total count. They still get
         // a TOC entry so they are reachable directly from the sidebar.
         if (isDisplayType(q.type)) {
+          var br = reactions[q.id];
           var dItem = document.createElement('button');
           dItem.type = 'button';
           dItem.className = 'toc-item is-display'
-            + (myStep === currentQ ? ' current' : '');
+            + (myStep === currentQ ? ' current' : '')
+            + (br && br.stance === 'disagree' ? ' is-flagged' : '')
+            + (br && br.stance === 'agree' ? ' is-agreed' : '');
           if (myStep === currentQ) dItem.setAttribute('aria-current', 'step');
 
           var dMark = document.createElement('span');
           dMark.className = 'toc-mark';
           var displayMarks = { 'embedded-media': '▣', 'table': '▦', 'comparison-cards': '▥' };
-          dMark.textContent = displayMarks[q.type] || '▤';
+          dMark.textContent = (br && br.stance === 'agree') ? '✓' : (displayMarks[q.type] || '▤');
           dMark.setAttribute('aria-hidden', 'true');
           dItem.appendChild(dMark);
 
@@ -2223,9 +2565,20 @@
             || displayFallbacks[q.type] || 'Context';
           dItem.appendChild(dTxt);
 
+          if (br && (br.stance === 'disagree' || (br.note && br.note.trim()))) {
+            var dFlag = document.createElement('span');
+            dFlag.className = 'toc-flag';
+            dFlag.textContent = br.stance === 'disagree' ? '≠' : '✎';
+            dFlag.setAttribute('aria-hidden', 'true');
+            dItem.appendChild(dFlag);
+          }
+
           var dSr = document.createElement('span');
           dSr.className = 'sr-only';
-          dSr.textContent = ' — reference material';
+          dSr.textContent = (br && br.stance === 'disagree') ? ' — disagreed'
+            : (br && br.stance === 'agree') ? ' — agreed'
+            : (br && br.note && br.note.trim()) ? ' — commented'
+            : ' — reference material';
           dItem.appendChild(dSr);
 
           dItem.addEventListener('click', function () { gotoStep(myStep); });
@@ -2269,12 +2622,50 @@
       });
       nav.appendChild(group);
     });
+
+    // Final TOC section: Review & export (always reachable from the sidebar).
+    var revGroup = document.createElement('div');
+    revGroup.className = 'toc-group is-review';
+
+    var revHead = document.createElement('div');
+    revHead.className = 'toc-section';
+    var revName = document.createElement('span');
+    revName.className = 'toc-section-name';
+    revName.textContent = 'Review & export';
+    revHead.appendChild(revName);
+    revGroup.appendChild(revHead);
+
+    var revItem = document.createElement('button');
+    revItem.type = 'button';
+    revItem.className = 'toc-item is-review' + (currentQ === TOTAL_Q ? ' current' : '');
+    if (currentQ === TOTAL_Q) revItem.setAttribute('aria-current', 'step');
+
+    var revMark = document.createElement('span');
+    revMark.className = 'toc-mark';
+    revMark.textContent = '↗';
+    revMark.setAttribute('aria-hidden', 'true');
+    revItem.appendChild(revMark);
+
+    var revTxt = document.createElement('span');
+    revTxt.className = 'toc-item-label';
+    revTxt.textContent = 'Review & export';
+    revItem.appendChild(revTxt);
+
+    revItem.addEventListener('click', function () { gotoStep(TOTAL_Q); });
+    revGroup.appendChild(revItem);
+    nav.appendChild(revGroup);
   }
 
   // Jump to a wizard step from the TOC. In grouped view, scroll to the question.
   function gotoStep(n) {
     var groupedVisible = document.getElementById('layout-grouped').style.display !== 'none';
     if (groupedVisible) {
+      if (n === TOTAL_Q && SPEC) {
+        groupedNav(SPEC.sections.length);
+        currentQ = n;
+        refreshTOC();
+        return;
+      }
       var step = STEPS[n - 1];
       if (step) {
         var target = document.querySelector('#layout-grouped .question[data-question-id="'
@@ -2316,6 +2707,7 @@
   function closeCritique() {
     var dlg = document.getElementById('critique-panel');
     if (dlg) dlg.classList.remove('visible');
+    scheduleGroupedRefresh();
   }
 
   function buildCritiquePanel() {
@@ -2682,6 +3074,7 @@
       state: state,
       skipped: skipped,
       flags: flags,
+      reactions: reactions,
       touched: touched,
       formCritique: formCritiqueText
     };
@@ -2800,6 +3193,28 @@
       fb.textContent = 'Copied!';
       actions.appendChild(fb);
     }
+
+    // Opt-in toggle for full cold-agent handoff context (off by default to save tokens).
+    var ctxLabel = document.createElement('label');
+    ctxLabel.className = 'export-context-toggle';
+    var ctxInput = document.createElement('input');
+    ctxInput.type = 'checkbox';
+    ctxInput.className = 'export-context-checkbox';
+    ctxInput.checked = includeFullContext;
+    ctxInput.addEventListener('change', function () {
+      includeFullContext = !!ctxInput.checked;
+      document.querySelectorAll('input.export-context-checkbox').forEach(function (el) {
+        if (el !== ctxInput) el.checked = includeFullContext;
+      });
+      buildExport('export-text');
+      buildExport('export-text-grouped');
+    });
+    ctxLabel.appendChild(ctxInput);
+    var ctxSpan = document.createElement('span');
+    ctxSpan.textContent = 'Include full context';
+    ctxLabel.appendChild(ctxSpan);
+    actions.appendChild(ctxLabel);
+
     wrap.appendChild(actions);
     return wrap;
   }
@@ -2922,7 +3337,18 @@
     SPEC.sections.forEach(function (sec) {
       sec.questions.forEach(function (q) {
         stepIdx++;
-        if (isDisplayType(q.type)) return;
+        if (isDisplayType(q.type)) {
+          var br = reactions[q.id];
+          if (hasBaselineReaction(br)) {
+            var bTitle = q.title || q.tocLabel || q.label || q.id;
+            var bStance = br.stance ? br.stance.toUpperCase() : 'NOTE';
+            reviewRow(c, 'Baseline · ' + bTitle, bStance, stepIdx);
+            if (br.note && br.note.trim()) {
+              reviewRow(c, '↳ comment', br.note.trim());
+            }
+          }
+          return;
+        }
         var shown = skipped[q.id] ? '(skipped)' : displayValue(q);
         // Jump-to-edit: the review list is only useful if it affords correction.
         reviewRow(c, q.label || q.id, shown, stepIdx);
@@ -2946,14 +3372,25 @@
     });
   }
 
-  function buildExport(boxId) {
+  function buildExport(boxId, opts) {
     if (!SPEC) return '';
+    var fullContext = (opts && typeof opts.fullContext === 'boolean') ? opts.fullContext : includeFullContext;
     var el = boxId ? document.getElementById(boxId) : null;
     var lines = ['=== ' + (SPEC.exportTitle || 'INTAKE EXPORT') + ' ==='];
     // Set by tools/build.mjs when it registers the form, so tools/record.mjs can
     // match this export to its spec.
     var record = SPEC.record && typeof SPEC.record === 'object' ? SPEC.record : null;
     if (record && record.id) lines.push('Form id: ' + record.id);
+    var sourcePath = '';
+    if (typeof window !== 'undefined' && window.location) {
+      if (window.location.protocol === 'file:' && window.location.pathname) {
+        try { sourcePath = decodeURIComponent(window.location.pathname); }
+        catch (_) { sourcePath = window.location.pathname; }
+      } else if (window.location.href && window.location.href !== 'about:blank') {
+        sourcePath = window.location.href;
+      }
+    }
+    if (sourcePath) lines.push('Source: ' + sourcePath);
     lines.push('');
     // Pad to the longest key so values stay column-aligned even with long ids
     // (a fixed 16 made long keys collide with their own value).
@@ -2971,33 +3408,51 @@
     var skipCount = Object.keys(skipped).length;
     var flagCount = Object.keys(flags).length;
     var hasCritique = (formCritique.kinds && formCritique.kinds.length) || formCritique.note;
-
-    lines.push('--- How to read this ---');
-    lines.push('1. Free-text NOTE lines carry more signal than the selections they');
-    lines.push('   annotate. Where a note and a selection conflict, trust the note.');
-    lines.push('2. SKIPPED is information, not absence. It means the question missed —');
-    lines.push('   do not re-ask it verbatim. Check the reason.');
-    lines.push('3. FLAGGED questions were judged wrong by the respondent.');
-    var readNum = 4;
-    var hasRecommendations = SPEC.sections.some(function (sec) {
-      return sec.questions.some(function (q) {
-        return !!q.recommendation || (q.options || []).some(function (o) {
-          return o && o.branch && o.branch.recommendation;
-        });
+    var baselineEntries = [];
+    var baselineWidth = 16;
+    SPEC.sections.forEach(function (sec) {
+      sec.questions.forEach(function (q) {
+        if (!isDisplayType(q.type)) return;
+        var k = (q.exportKey || q.id).toUpperCase();
+        baselineWidth = Math.max(baselineWidth, k.length + 7);
+        var br = reactions[q.id];
+        if (hasBaselineReaction(br)) baselineEntries.push({ q: q, key: k, r: br });
       });
     });
-    if (hasRecommendations) {
-      lines.push(readNum++ + '. [= recommended] / [≠ recommended] compare an answer with the');
-      lines.push('   recommendation the form offered. A departure from a high-confidence');
-      lines.push('   recommendation means the recommender misjudged something: find out');
-      lines.push('   what before relying on its other assumptions.');
+
+    if (fullContext) {
+      lines.push('--- How to read this ---');
+      lines.push('1. Free-text NOTE lines carry more signal than the selections they');
+      lines.push('   annotate. Where a note and a selection conflict, trust the note.');
+      lines.push('2. SKIPPED is information, not absence. It means the question missed —');
+      lines.push('   do not re-ask it verbatim. Check the reason.');
+      lines.push('3. FLAGGED questions were judged wrong by the respondent.');
+      var readNum = 4;
+      var hasRecommendations = SPEC.sections.some(function (sec) {
+        return sec.questions.some(function (q) {
+          return !!q.recommendation || (q.options || []).some(function (o) {
+            return o && o.branch && o.branch.recommendation;
+          });
+        });
+      });
+      if (hasRecommendations) {
+        lines.push(readNum++ + '. [= recommended] / [≠ recommended] compare an answer with the');
+        lines.push('   recommendation the form offered. A departure from a high-confidence');
+        lines.push('   recommendation means the recommender misjudged something: find out');
+        lines.push('   what before relying on its other assumptions.');
+      }
+      if (baselineEntries.length) {
+        lines.push(readNum++ + '. BASELINE_ALIGNMENT records reactions to the orientation/baseline');
+        lines.push('   blocks. Treat any DISAGREE or quoted comment as a disputed assumption');
+        lines.push('   — reconcile it before acting on downstream answers.');
+      }
+      if (hasCritique) {
+        lines.push(readNum + '. FORM_CRITIQUE is present. The respondent says this form asked the');
+        lines.push('   wrong things. Do NOT treat it as one more answer: REGENERATE the form');
+        lines.push('   at the corrected altitude, or re-scope, before acting on anything below.');
+      }
+      lines.push('');
     }
-    if (hasCritique) {
-      lines.push(readNum + '. FORM_CRITIQUE is present. The respondent says this form asked the');
-      lines.push('   wrong things. Do NOT treat it as one more answer: REGENERATE the form');
-      lines.push('   at the corrected altitude, or re-scope, before acting on anything below.');
-    }
-    lines.push('');
 
     if (hasCritique) {
       lines.push('--- FORM_CRITIQUE (read first) ---');
@@ -3010,6 +3465,18 @@
       if (formCritique.note) {
         lines.push(padRight('DETAIL:', keyWidth) + indentLines(formCritique.note, keyWidth));
       }
+      lines.push('');
+    }
+
+    if (baselineEntries.length) {
+      lines.push('--- BASELINE_ALIGNMENT ---');
+      baselineEntries.forEach(function (entry) {
+        var stanceText = entry.r.stance ? entry.r.stance.toUpperCase() : 'NOTE';
+        lines.push(padRight(entry.key + ':', baselineWidth) + stanceText);
+        if (entry.r.note && entry.r.note.trim()) {
+          lines.push(padRight(entry.key + '_NOTE:', baselineWidth) + indentLines(entry.r.note, baselineWidth));
+        }
+      });
       lines.push('');
     }
 
@@ -3050,11 +3517,11 @@
         }
       });
     });
-    if (SPEC.knownContext && SPEC.knownContext.length) {
+    if (fullContext && SPEC.knownContext && SPEC.knownContext.length) {
       lines.push('', '--- Context already known ---');
       SPEC.knownContext.forEach(function (l) { lines.push(l); });
     }
-    if (SPEC.routing && Object.keys(SPEC.routing).length) {
+    if (fullContext && SPEC.routing && Object.keys(SPEC.routing).length) {
       lines.push('', '--- Routing suggestion ---');
       Object.keys(SPEC.routing).forEach(function (k) {
         lines.push(padRight(k, 22) + '-> ' + SPEC.routing[k]);
@@ -3066,7 +3533,7 @@
       if (flagCount) lines.push(flagCount + ' question(s) flagged as mis-targeted.');
       lines.push('Treat these as evidence about the form, not only about the respondent.');
     }
-    if (record && record.id && record.command) {
+    if (fullContext && record && record.id && record.command) {
       lines.push('', '--- Record this before acting ---');
       lines.push('Save this whole export to a file, then run:');
       lines.push('  ' + record.command + ' <saved-export-file>');
@@ -3197,8 +3664,25 @@
     container.appendChild(item);
   }
 
+  // ── Live refresh for grouped ("All sections") review + export ──
+  var groupedRefreshTimer = null;
+  function scheduleGroupedRefresh() {
+    var groupedEl = document.getElementById('layout-grouped');
+    if (!groupedEl || groupedEl.style.display === 'none') return;
+    if (groupedRefreshTimer) clearTimeout(groupedRefreshTimer);
+    groupedRefreshTimer = setTimeout(function () {
+      groupedRefreshTimer = null;
+      buildReview('grouped-review-content');
+      buildExport('export-text-grouped');
+    }, 0);
+  }
+
   // ── Clipboard (file:// safe) ──
   function copyExport(boxId, feedbackId) {
+    if (boxId === 'export-text-grouped') buildReview('grouped-review-content');
+    else if (boxId === 'export-text') buildReview('wizard-review-content');
+    if (typeof window.buildExport === 'function') window.buildExport(boxId);
+    else buildExport(boxId);
     var text = document.getElementById(boxId).textContent;
     var feedback = document.getElementById(feedbackId);
     function show() { feedback.classList.add('visible'); setTimeout(function () { feedback.classList.remove('visible'); }, 2000); }

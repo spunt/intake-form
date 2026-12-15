@@ -699,6 +699,16 @@ In the review view, commentary appears indented under the question with a `↳ c
 
 Use the commentary feature instead of adding "Tell us more" textareas — it's already there for every question, so don't duplicate.
 
+### Baseline alignment (auto-attached to display blocks)
+
+Every display block (`narrative-card`, `comparison-cards`, `table`, `embedded-media`) automatically gets an optional **Agree / Disagree** toggle + **Add note** box, plus a floating **"Quote in comment"** chip whenever the reader highlights text inside the block.
+
+- **Leave blank = silent:** untouched display blocks stay out of the export.
+- **Disagree / quoted comments:** emitted in a `--- BASELINE_ALIGNMENT ---` block above the question answers, with a reading rule instructing the consuming agent to reconcile disputed assumptions before acting on downstream answers. Parsed by `tools/record.mjs` into `## Baseline alignment` in `.decisions/`.
+- Per-block opt-out: `"respondable": false` (e.g., for purely decorative images).
+- Form-wide opt-out: `"baselineReactions": false` at spec root (individual blocks can still opt in with `"respondable": true`).
+- Custom cue text: `"reactionPrompt": "Does this baseline match reality?"`.
+
 ## Output format
 
 The renderer produces the export when the user clicks "Copy Responses". It auto-formats:

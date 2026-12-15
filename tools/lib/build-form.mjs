@@ -207,6 +207,9 @@ export function validateSpec(spec) {
   if ('other' in spec && typeof spec.other !== 'boolean') {
     errors.push(`spec.other must be true or false, got ${JSON.stringify(spec.other)}`);
   }
+  if ('baselineReactions' in spec && typeof spec.baselineReactions !== 'boolean') {
+    errors.push(`spec.baselineReactions must be true or false, got ${JSON.stringify(spec.baselineReactions)}`);
+  }
   if ('otherLabel' in spec && (typeof spec.otherLabel !== 'string' || !spec.otherLabel.trim())) {
     errors.push('spec.otherLabel must be a non-empty string');
   }
@@ -243,6 +246,12 @@ export function validateSpec(spec) {
     if (!KNOWN_TYPES.has(q.type)) {
       errors.push(`${where}: unknown type ${JSON.stringify(q.type)} (allowed: ${[...KNOWN_TYPES].join(', ')})`);
       continue;
+    }
+    if ('respondable' in q && typeof q.respondable !== 'boolean') {
+      errors.push(`${where}: respondable must be true or false, got ${JSON.stringify(q.respondable)}`);
+    }
+    if ('reactionPrompt' in q && (typeof q.reactionPrompt !== 'string' || !q.reactionPrompt.trim())) {
+      errors.push(`${where}: reactionPrompt must be a non-empty string`);
     }
     if (OPTION_TYPES.has(q.type)) {
       if (!Array.isArray(q.options) || q.options.length === 0) {

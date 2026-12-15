@@ -1455,3 +1455,134 @@ details.sources .sources-list { padding: 9px 12px 11px; }
 .source-note { color: var(--text-dim); font-size: 11.5px; }
 .header .sources { margin-top: 12px; }
 
+/* ─────────────────────────────────────────────────────────────
+   Baseline alignment (Agree / Disagree + note + quote chip)
+   ───────────────────────────────────────────────────────────── */
+.baseline-reaction {
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px dashed var(--if-color-border);
+}
+.baseline-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+.baseline-cue {
+  font-size: var(--if-text-xs);
+  color: var(--if-color-text-muted);
+}
+.baseline-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.baseline-toggle {
+  display: inline-flex;
+  flex-shrink: 0;
+  border: 1px solid var(--if-color-border-strong);
+  border-radius: var(--if-radius-sm);
+  overflow: hidden;
+  background: var(--if-color-surface-soft);
+}
+.baseline-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  padding: 5px 11px;
+  font-family: var(--if-font-sans);
+  font-size: var(--if-text-xs);
+  font-weight: var(--if-weight-medium);
+  color: var(--if-color-text-muted);
+  cursor: pointer;
+  white-space: nowrap;
+  line-height: var(--if-leading-snug);
+  transition: background var(--if-duration-fast) var(--if-ease-out-quart),
+              color var(--if-duration-fast) var(--if-ease-out-quart);
+}
+.baseline-btn + .baseline-btn { border-left: 1px solid var(--if-color-border); }
+.baseline-btn:hover:not(.active) { color: var(--if-color-text); background: var(--if-color-surface); }
+.baseline-btn:focus-visible { outline: 2px solid var(--if-color-accent); outline-offset: -2px; z-index: 1; position: relative; }
+.baseline-btn-agree.active {
+  background: var(--if-color-surface);
+  color: var(--if-color-text);
+  font-weight: var(--if-weight-semibold);
+  box-shadow: inset 0 -2px 0 var(--if-color-success);
+}
+.baseline-btn-disagree.active {
+  background: var(--if-color-accent);
+  color: var(--if-color-on-accent);
+  font-weight: var(--if-weight-semibold);
+}
+.baseline-note-btn {
+  appearance: none;
+  border: 1px solid var(--if-color-border);
+  background: var(--if-color-surface);
+  color: var(--if-color-text-muted);
+  border-radius: var(--if-radius-sm);
+  padding: 5px 9px;
+  font-family: var(--if-font-sans);
+  font-size: var(--if-text-xs);
+  font-weight: var(--if-weight-medium);
+  line-height: var(--if-leading-snug);
+  cursor: pointer;
+  transition: border-color var(--if-duration-fast) var(--if-ease-out-quart),
+              color var(--if-duration-fast) var(--if-ease-out-quart);
+}
+.baseline-note-btn:hover, .baseline-note-btn.active {
+  border-color: var(--if-color-accent);
+  color: var(--if-color-accent);
+}
+.baseline-note-btn:focus-visible { outline: 2px solid var(--if-color-accent); outline-offset: 2px; }
+.baseline-note-wrap { margin-top: 8px; }
+.baseline-note-wrap[hidden] { display: none; }
+.baseline-note-input { width: 100%; min-height: 54px; }
+.question.is-baseline-disagree > .baseline-reaction {
+  border-top-color: var(--if-color-accent);
+}
+.baseline-quote-chip {
+  position: fixed;
+  z-index: 250;
+  appearance: none;
+  border: 1px solid var(--if-color-accent);
+  background: var(--if-color-accent);
+  color: var(--if-color-on-accent);
+  font-family: var(--if-font-sans);
+  font-size: var(--if-text-xs);
+  font-weight: var(--if-weight-semibold);
+  padding: 5px 10px;
+  border-radius: 999px;
+  box-shadow: var(--if-shadow-md);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.baseline-quote-chip:hover { background: var(--if-color-accent-hover); }
+.baseline-quote-chip:focus-visible { outline: 2px solid var(--if-color-text); outline-offset: 2px; }
+.baseline-quote-chip[hidden] { display: none; }
+@media (max-width: 560px) {
+  .baseline-bar { flex-direction: column; align-items: stretch; }
+  .baseline-controls { justify-content: flex-start; }
+}
+
+.export-context-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 4px;
+  font-size: var(--if-text-xs);
+  color: var(--if-color-text-muted);
+  cursor: pointer;
+  user-select: none;
+}
+.export-context-toggle:hover { color: var(--if-color-text); }
+.export-context-toggle input {
+  width: 14px;
+  height: 14px;
+  accent-color: var(--if-color-accent);
+  cursor: pointer;
+}
+
+
+
