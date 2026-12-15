@@ -8,8 +8,18 @@
   "properties": {
     "preset": {
       "type": "string",
-      "enum": ["default", "editorial", "terminal", "kraft", "studio"],
+      "enum": ["default", "slate", "paper", "studio", "copper", "nordic", "editorial", "terminal", "kraft"],
       "description": "Activates :root[data-theme=<preset>] CSS block. Falls back to default tokens silently if the preset has not shipped yet."
+    },
+    "mode": {
+      "type": "string",
+      "enum": ["light", "dark"],
+      "description": "Initial color mode (light or dark). Overridable at runtime from the Settings popover."
+    },
+    "font": {
+      "type": "string",
+      "enum": ["inter", "jakarta", "editorial", "plex", "system"],
+      "description": "Typeface pairing preset (inter, jakarta, editorial, plex, system). Overridable at runtime from the Settings popover."
     },
     "hue": {
       "type": "number",

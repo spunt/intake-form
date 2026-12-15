@@ -39,13 +39,17 @@ Theme presets live as `[data-theme="<preset>"]` attribute-selector blocks in `if
 
 | Preset | Typography | Palette | Motion | Density | Best for |
 |--------|-----------|---------|--------|---------|----------|
-| `default` | Sans-serif system stack | Blue-tinted neutrals, WCAG-AA accent | 120/180/280 ms | 1× | General intake, SaaS-style |
-| `editorial` | Serif (Iowan Old Style / Baskerville) | Warm parchment bg, ink-blue accent (H=230) | 150/240/380 ms | 1.15× (airy) | Book/manuscript review, literary content, deliberate pacing |
-| `terminal` | Monospace (ui-monospace / SF Mono / Fira Code) | Dark surface `oklch(12%)`, bright green accent H=150 | 80/120/180 ms (snappy) | 0.9× (compact) | CLI tools, deploy configs, developer intake |
-| `kraft` | Sans-serif | Warm amber-tinted neutrals, terracotta accent (H=55) | Slower quint | 1.05× | Creative briefs, warm brand voice |
-| `studio` | Sans-serif | Neutral cool surfaces, violet accent (H=300) | Snappy | 1× | Brand-heavy forms with section identity |
+| `slate` | Sans-serif | Architectural cool porcelain, cobalt-indigo accent (H=258); deep obsidian-slate dark mode | 120/180/280 ms | 1× | Modern executive & engineering briefs |
+| `paper` | Sans-serif | Warm stone, forest-teal accent (H=182); espresso-charcoal dark mode | 120/180/280 ms | 1× | Calm printed-briefing feel |
+| `studio` | Sans-serif | Neutral cool surfaces, violet accent (H=300); plum-charcoal dark mode | Snappy | 1× | Brand-heavy forms with section identity |
+| `copper` | Sans-serif | Warm sand neutrals, burnished copper accent (H=38); walnut-graphite dark mode | 120/180/280 ms | 1× | Creative & product briefs |
+| `nordic` | Sans-serif | Arctic mist neutrals, petrol-cyan accent (H=212); fjord-navy dark mode | 120/180/280 ms | 1× | Technical & analytical briefs |
+| `default` | Sans-serif system stack | Blue-tinted neutrals, WCAG-AA accent; dark mode supported | 120/180/280 ms | 1× | General intake, SaaS-style |
+| `editorial` | Serif (Iowan Old Style / Baskerville) | Warm parchment bg, ink-blue accent (H=230) | 150/240/380 ms | 1.15× (airy) | Book/manuscript review, literary content |
+| `kraft` | Sans-serif | Warm amber-tinted neutrals, terracotta accent (H=55) | Slower quint | 1.05× | Legacy warm brand voice |
+| `terminal` | Monospace (ui-monospace / SF Mono / Fira Code) | Dark surface `oklch(12%)`, bright green accent H=150 | 80/120/180 ms (snappy) | 0.9× (compact) | CLI tools, developer intake |
 
-All five presets ship with `[data-theme=...]` CSS blocks in `ifbase.css` and pass the accessibility audit (zero axe violations on both layouts).
+Every preset ships with `[data-theme=...]` CSS blocks in `ifbase.css`, supports runtime **Light / Dark** mode (`data-mode`) and **Typeface** pairings (`data-font`: `inter`, `jakarta`, `editorial`, `plex`, `system`) from the top-bar **Settings** popover (persisted in `localStorage`), and passes the accessibility audit.
 
 ### Runtime theme switcher
 

@@ -1,0 +1,2003 @@
+<!DOCTYPE html>
+<html lang="en" data-skin="slate" data-mode="light" data-layout="doc-toc" data-font="inter" data-toc="open">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>intake-form — Wide-Canvas Layout, Skin &amp; Comprehension Playground</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+/* ============================================================================
+   1. TOKEN SYSTEM (OKLCH-only neutrals & accents, Light + Dark per skin)
+   ============================================================================ */
+:root {
+  --font-inter:   "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-jakarta: "Plus Jakarta Sans", "Inter", -apple-system, sans-serif;
+  --font-serif:   "Newsreader", "Iowan Old Style", Baskerville, Georgia, serif;
+  --font-plex:    "IBM Plex Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-system:  -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+  --font-mono:    "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+  --if-font-display: var(--font-inter);
+  --if-font-body:    var(--font-inter);
+  --if-font-mono:    var(--font-mono);
+
+  --if-r-xs: 4px;
+  --if-r-sm: 7px;
+  --if-r-md: 11px;
+  --if-r-lg: 15px;
+  --if-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --if-ok:       oklch(48% 0.14 152);
+  --if-ok-soft:  oklch(94% 0.035 152);
+  --if-warn:     oklch(50% 0.14 62);
+  --if-warn-soft:oklch(95% 0.04 72);
+  --if-bad:      oklch(50% 0.18 25);
+  --if-bad-soft: oklch(95% 0.035 25);
+}
+
+html[data-font="inter"]     { --if-font-display: var(--font-inter);   --if-font-body: var(--font-inter); }
+html[data-font="jakarta"]   { --if-font-display: var(--font-jakarta); --if-font-body: var(--font-inter); }
+html[data-font="editorial"] { --if-font-display: var(--font-serif);   --if-font-body: var(--font-inter); }
+html[data-font="plex"]      { --if-font-display: var(--font-plex);    --if-font-body: var(--font-plex); }
+html[data-font="system"]    { --if-font-display: var(--font-system);  --if-font-body: var(--font-system); }
+
+/* ── SKIN 1: SLATE ── */
+html[data-skin="slate"][data-mode="light"] {
+  --if-bg:            oklch(97.8% 0.004 252);
+  --if-surface:       oklch(99.7% 0.002 252);
+  --if-surface-2:     oklch(95.8% 0.007 252);
+  --if-surface-3:     oklch(93.0% 0.010 252);
+  --if-border:        oklch(89.5% 0.010 252);
+  --if-border-strong: oklch(80.0% 0.015 252);
+  --if-text:          oklch(18.5% 0.018 252);
+  --if-text-muted:    oklch(42.5% 0.020 252);
+  --if-text-dim:      oklch(54.5% 0.018 252);
+  --if-accent:        oklch(46.0% 0.165 258);
+  --if-accent-hover:  oklch(40.0% 0.175 258);
+  --if-accent-soft:   oklch(94.8% 0.028 258);
+  --if-accent-border: oklch(46.0% 0.165 258 / 0.28);
+  --if-on-accent:     oklch(99.5% 0.002 258);
+  --if-shadow:        0 1px 2px oklch(18% 0.02 252 / 0.05), 0 4px 12px oklch(18% 0.02 252 / 0.04);
+  --if-pop-bg:        oklch(19.5% 0.018 252);
+  --if-pop-text:      oklch(95.5% 0.006 252);
+  --if-pop-muted:     oklch(78.0% 0.012 252);
+}
+html[data-skin="slate"][data-mode="dark"] {
+  --if-bg:            oklch(13.5% 0.011 255);
+  --if-surface:       oklch(17.2% 0.013 255);
+  --if-surface-2:     oklch(21.0% 0.015 255);
+  --if-surface-3:     oklch(25.0% 0.018 255);
+  --if-border:        oklch(27.5% 0.016 255);
+  --if-border-strong: oklch(36.5% 0.020 255);
+  --if-text:          oklch(93.5% 0.007 252);
+  --if-text-muted:    oklch(72.5% 0.014 252);
+  --if-text-dim:      oklch(59.5% 0.014 252);
+  --if-accent:        oklch(71.0% 0.155 258);
+  --if-accent-hover:  oklch(76.5% 0.155 258);
+  --if-accent-soft:   oklch(23.5% 0.042 258);
+  --if-accent-border: oklch(71.0% 0.155 258 / 0.36);
+  --if-on-accent:     oklch(13.0% 0.014 258);
+  --if-ok:            oklch(72% 0.14 152);
+  --if-ok-soft:       oklch(22% 0.04 152);
+  --if-warn:          oklch(77% 0.14 72);
+  --if-warn-soft:     oklch(24% 0.045 68);
+  --if-bad:           oklch(70% 0.16 25);
+  --if-bad-soft:      oklch(23% 0.045 25);
+  --if-shadow:        0 2px 10px oklch(5% 0.01 255 / 0.4);
+  --if-pop-bg:        oklch(24.0% 0.018 255);
+  --if-pop-text:      oklch(95.0% 0.007 252);
+  --if-pop-muted:     oklch(76.0% 0.014 252);
+}
+
+/* ── SKIN 2: PAPER ── */
+html[data-skin="paper"][data-mode="light"] {
+  --if-bg:            oklch(96.8% 0.009 82);
+  --if-surface:       oklch(99.3% 0.004 82);
+  --if-surface-2:     oklch(94.8% 0.012 80);
+  --if-surface-3:     oklch(92.0% 0.015 80);
+  --if-border:        oklch(87.8% 0.014 80);
+  --if-border-strong: oklch(77.5% 0.018 78);
+  --if-text:          oklch(19.0% 0.016 70);
+  --if-text-muted:    oklch(43.0% 0.018 72);
+  --if-text-dim:      oklch(54.5% 0.016 74);
+  --if-accent:        oklch(42.0% 0.105 182);
+  --if-accent-hover:  oklch(36.0% 0.110 182);
+  --if-accent-soft:   oklch(94.2% 0.025 182);
+  --if-accent-border: oklch(42.0% 0.105 182 / 0.28);
+  --if-on-accent:     oklch(99.0% 0.004 182);
+  --if-shadow:        0 1px 2px oklch(22% 0.02 75 / 0.05), 0 4px 14px oklch(22% 0.02 75 / 0.04);
+  --if-pop-bg:        oklch(20.0% 0.014 70);
+  --if-pop-text:      oklch(95.5% 0.008 82);
+  --if-pop-muted:     oklch(78.5% 0.012 80);
+}
+html[data-skin="paper"][data-mode="dark"] {
+  --if-bg:            oklch(14.5% 0.009 70);
+  --if-surface:       oklch(18.2% 0.010 70);
+  --if-surface-2:     oklch(22.0% 0.012 70);
+  --if-surface-3:     oklch(26.0% 0.014 70);
+  --if-border:        oklch(28.5% 0.013 70);
+  --if-border-strong: oklch(37.5% 0.016 70);
+  --if-text:          oklch(92.8% 0.009 82);
+  --if-text-muted:    oklch(72.5% 0.013 78);
+  --if-text-dim:      oklch(59.5% 0.012 76);
+  --if-accent:        oklch(72.0% 0.115 178);
+  --if-accent-hover:  oklch(77.5% 0.120 178);
+  --if-accent-soft:   oklch(23.5% 0.032 180);
+  --if-accent-border: oklch(72.0% 0.115 178 / 0.36);
+  --if-on-accent:     oklch(14.0% 0.012 180);
+  --if-ok:            oklch(72% 0.13 152);
+  --if-ok-soft:       oklch(22% 0.038 152);
+  --if-warn:          oklch(78% 0.13 75);
+  --if-warn-soft:     oklch(24% 0.042 70);
+  --if-bad:           oklch(70% 0.15 25);
+  --if-bad-soft:      oklch(23% 0.042 25);
+  --if-shadow:        0 2px 10px oklch(6% 0.01 70 / 0.42);
+  --if-pop-bg:        oklch(24.5% 0.013 70);
+  --if-pop-text:      oklch(94.5% 0.008 82);
+  --if-pop-muted:     oklch(76.5% 0.012 78);
+}
+
+/* ── SKIN 3: STUDIO ── */
+html[data-skin="studio"][data-mode="light"] {
+  --if-bg:            oklch(98.0% 0.004 286);
+  --if-surface:       oklch(99.8% 0.002 286);
+  --if-surface-2:     oklch(96.0% 0.007 286);
+  --if-surface-3:     oklch(93.4% 0.010 286);
+  --if-border:        oklch(89.5% 0.010 286);
+  --if-border-strong: oklch(80.5% 0.015 286);
+  --if-text:          oklch(18.0% 0.016 286);
+  --if-text-muted:    oklch(43.5% 0.020 286);
+  --if-text-dim:      oklch(55.0% 0.016 286);
+  --if-accent:        oklch(46.0% 0.185 292);
+  --if-accent-hover:  oklch(40.0% 0.195 292);
+  --if-accent-soft:   oklch(95.0% 0.028 292);
+  --if-accent-border: oklch(46.0% 0.185 292 / 0.28);
+  --if-on-accent:     oklch(99.5% 0.002 292);
+  --if-shadow:        0 1px 2px oklch(18% 0.02 286 / 0.05), 0 4px 12px oklch(18% 0.02 286 / 0.04);
+  --if-pop-bg:        oklch(19.0% 0.018 286);
+  --if-pop-text:      oklch(95.5% 0.006 286);
+  --if-pop-muted:     oklch(78.0% 0.014 286);
+}
+html[data-skin="studio"][data-mode="dark"] {
+  --if-bg:            oklch(13.2% 0.012 288);
+  --if-surface:       oklch(17.0% 0.014 288);
+  --if-surface-2:     oklch(21.0% 0.017 288);
+  --if-surface-3:     oklch(25.2% 0.020 288);
+  --if-border:        oklch(27.8% 0.018 288);
+  --if-border-strong: oklch(36.8% 0.022 288);
+  --if-text:          oklch(93.8% 0.007 286);
+  --if-text-muted:    oklch(72.5% 0.015 286);
+  --if-text-dim:      oklch(59.0% 0.015 286);
+  --if-accent:        oklch(72.5% 0.165 294);
+  --if-accent-hover:  oklch(78.0% 0.165 294);
+  --if-accent-soft:   oklch(23.5% 0.045 292);
+  --if-accent-border: oklch(72.5% 0.165 294 / 0.36);
+  --if-on-accent:     oklch(13.5% 0.016 292);
+  --if-ok:            oklch(72% 0.14 152);
+  --if-ok-soft:       oklch(22% 0.04 152);
+  --if-warn:          oklch(77% 0.14 72);
+  --if-warn-soft:     oklch(24% 0.045 68);
+  --if-bad:           oklch(70% 0.16 25);
+  --if-bad-soft:      oklch(23% 0.045 25);
+  --if-shadow:        0 2px 10px oklch(5% 0.012 288 / 0.42);
+  --if-pop-bg:        oklch(24.0% 0.020 288);
+  --if-pop-text:      oklch(95.0% 0.007 286);
+  --if-pop-muted:     oklch(76.5% 0.015 286);
+}
+
+/* ── SKIN 4: COPPER ── */
+html[data-skin="copper"][data-mode="light"] {
+  --if-bg:            oklch(97.3% 0.008 58);
+  --if-surface:       oklch(99.5% 0.003 58);
+  --if-surface-2:     oklch(95.2% 0.012 56);
+  --if-surface-3:     oklch(92.4% 0.015 56);
+  --if-border:        oklch(88.2% 0.014 56);
+  --if-border-strong: oklch(78.5% 0.018 54);
+  --if-text:          oklch(19.0% 0.018 48);
+  --if-text-muted:    oklch(43.5% 0.020 50);
+  --if-text-dim:      oklch(55.0% 0.018 52);
+  --if-accent:        oklch(47.0% 0.145 38);
+  --if-accent-hover:  oklch(41.0% 0.155 38);
+  --if-accent-soft:   oklch(94.8% 0.030 44);
+  --if-accent-border: oklch(47.0% 0.145 38 / 0.28);
+  --if-on-accent:     oklch(99.5% 0.004 44);
+  --if-shadow:        0 1px 2px oklch(22% 0.02 50 / 0.05), 0 4px 12px oklch(22% 0.02 50 / 0.04);
+  --if-pop-bg:        oklch(19.5% 0.016 48);
+  --if-pop-text:      oklch(95.5% 0.007 58);
+  --if-pop-muted:     oklch(78.5% 0.012 56);
+}
+html[data-skin="copper"][data-mode="dark"] {
+  --if-bg:            oklch(13.8% 0.010 48);
+  --if-surface:       oklch(17.5% 0.011 48);
+  --if-surface-2:     oklch(21.4% 0.013 48);
+  --if-surface-3:     oklch(25.5% 0.015 48);
+  --if-border:        oklch(28.0% 0.014 48);
+  --if-border-strong: oklch(37.0% 0.018 48);
+  --if-text:          oklch(93.2% 0.008 58);
+  --if-text-muted:    oklch(72.5% 0.013 54);
+  --if-text-dim:      oklch(59.0% 0.012 52);
+  --if-accent:        oklch(73.0% 0.145 46);
+  --if-accent-hover:  oklch(78.5% 0.145 46);
+  --if-accent-soft:   oklch(24.0% 0.042 44);
+  --if-accent-border: oklch(73.0% 0.145 46 / 0.36);
+  --if-on-accent:     oklch(14.0% 0.014 46);
+  --if-ok:            oklch(72% 0.13 152);
+  --if-ok-soft:       oklch(22% 0.038 152);
+  --if-warn:          oklch(79% 0.13 78);
+  --if-warn-soft:     oklch(24% 0.042 74);
+  --if-bad:           oklch(70% 0.16 24);
+  --if-bad-soft:      oklch(23% 0.042 24);
+  --if-shadow:        0 2px 10px oklch(6% 0.01 48 / 0.42);
+  --if-pop-bg:        oklch(24.0% 0.014 48);
+  --if-pop-text:      oklch(95.0% 0.007 58);
+  --if-pop-muted:     oklch(76.5% 0.013 54);
+}
+
+/* ── SKIN 5: NORDIC ── */
+html[data-skin="nordic"][data-mode="light"] {
+  --if-bg:            oklch(97.6% 0.006 218);
+  --if-surface:       oklch(99.7% 0.002 218);
+  --if-surface-2:     oklch(95.4% 0.010 218);
+  --if-surface-3:     oklch(92.6% 0.013 218);
+  --if-border:        oklch(88.8% 0.012 218);
+  --if-border-strong: oklch(79.5% 0.016 218);
+  --if-text:          oklch(18.5% 0.020 222);
+  --if-text-muted:    oklch(42.5% 0.022 220);
+  --if-text-dim:      oklch(54.0% 0.018 220);
+  --if-accent:        oklch(44.0% 0.125 212);
+  --if-accent-hover:  oklch(38.0% 0.130 212);
+  --if-accent-soft:   oklch(94.4% 0.028 212);
+  --if-accent-border: oklch(44.0% 0.125 212 / 0.28);
+  --if-on-accent:     oklch(99.5% 0.003 212);
+  --if-shadow:        0 1px 2px oklch(18% 0.02 220 / 0.05), 0 4px 12px oklch(18% 0.02 220 / 0.04);
+  --if-pop-bg:        oklch(19.0% 0.020 222);
+  --if-pop-text:      oklch(95.5% 0.006 218);
+  --if-pop-muted:     oklch(78.0% 0.013 218);
+}
+html[data-skin="nordic"][data-mode="dark"] {
+  --if-bg:            oklch(13.2% 0.014 226);
+  --if-surface:       oklch(16.8% 0.016 226);
+  --if-surface-2:     oklch(20.6% 0.019 226);
+  --if-surface-3:     oklch(24.8% 0.022 226);
+  --if-border:        oklch(27.2% 0.020 226);
+  --if-border-strong: oklch(36.2% 0.024 226);
+  --if-text:          oklch(93.5% 0.008 218);
+  --if-text-muted:    oklch(72.5% 0.016 220);
+  --if-text-dim:      oklch(59.0% 0.016 220);
+  --if-accent:        oklch(74.0% 0.125 210);
+  --if-accent-hover:  oklch(79.5% 0.125 210);
+  --if-accent-soft:   oklch(23.0% 0.038 214);
+  --if-accent-border: oklch(74.0% 0.125 210 / 0.36);
+  --if-on-accent:     oklch(13.0% 0.016 214);
+  --if-ok:            oklch(72% 0.14 152);
+  --if-ok-soft:       oklch(22% 0.04 152);
+  --if-warn:          oklch(77% 0.14 72);
+  --if-warn-soft:     oklch(24% 0.045 68);
+  --if-bad:           oklch(70% 0.16 25);
+  --if-bad-soft:      oklch(23% 0.045 25);
+  --if-shadow:        0 2px 10px oklch(5% 0.014 226 / 0.44);
+  --if-pop-bg:        oklch(23.8% 0.020 226);
+  --if-pop-text:      oklch(95.0% 0.008 218);
+  --if-pop-muted:     oklch(76.5% 0.015 220);
+}
+
+/* ── SKIN 6: CURRENT DEFAULT ── */
+html[data-skin="default"][data-mode="light"] {
+  --if-bg:            oklch(98.4% 0.005 235);
+  --if-surface:       oklch(1 0 0);
+  --if-surface-2:     oklch(98.0% 0.006 235);
+  --if-surface-3:     oklch(94.5% 0.010 235);
+  --if-border:        oklch(91.0% 0.010 235);
+  --if-border-strong: oklch(84.0% 0.013 235);
+  --if-text:          oklch(18.0% 0.020 235);
+  --if-text-muted:    oklch(42.0% 0.025 235);
+  --if-text-dim:      oklch(55.0% 0.020 235);
+  --if-accent:        oklch(44.0% 0.140 235);
+  --if-accent-hover:  oklch(50.0% 0.150 235);
+  --if-accent-soft:   oklch(94.0% 0.035 235);
+  --if-accent-border: oklch(44.0% 0.140 235 / 0.24);
+  --if-on-accent:     oklch(1 0 0);
+  --if-shadow:        0 1px 3px oklch(20% 0.02 235 / 0.06);
+  --if-pop-bg:        oklch(19.5% 0.020 235);
+  --if-pop-text:      oklch(95.5% 0.006 235);
+  --if-pop-muted:     oklch(78.0% 0.014 235);
+}
+html[data-skin="default"][data-mode="dark"] {
+  --if-bg:            oklch(14.0% 0.010 235);
+  --if-surface:       oklch(18.0% 0.012 235);
+  --if-surface-2:     oklch(21.5% 0.014 235);
+  --if-surface-3:     oklch(25.5% 0.016 235);
+  --if-border:        oklch(28.0% 0.015 235);
+  --if-border-strong: oklch(37.0% 0.018 235);
+  --if-text:          oklch(93.0% 0.007 235);
+  --if-text-muted:    oklch(72.0% 0.014 235);
+  --if-text-dim:      oklch(58.0% 0.014 235);
+  --if-accent:        oklch(68.0% 0.145 235);
+  --if-accent-hover:  oklch(74.0% 0.150 235);
+  --if-accent-soft:   oklch(23.5% 0.040 235);
+  --if-accent-border: oklch(68.0% 0.145 235 / 0.35);
+  --if-on-accent:     oklch(13.0% 0.014 235);
+  --if-ok:            oklch(72% 0.14 152);
+  --if-ok-soft:       oklch(22% 0.04 152);
+  --if-warn:          oklch(77% 0.14 72);
+  --if-warn-soft:     oklch(24% 0.045 68);
+  --if-bad:           oklch(70% 0.16 25);
+  --if-bad-soft:      oklch(23% 0.045 25);
+  --if-shadow:        0 2px 10px oklch(5% 0.01 235 / 0.4);
+  --if-pop-bg:        oklch(24.0% 0.016 235);
+  --if-pop-text:      oklch(95.0% 0.007 235);
+  --if-pop-muted:     oklch(76.0% 0.014 235);
+}
+
+/* ============================================================================
+   2. BASE & PLAYGROUND CONTROL BAR
+   ============================================================================ */
+body {
+  font-family: var(--if-font-body);
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: var(--if-text);
+  background: var(--if-bg);
+  -webkit-font-smoothing: antialiased;
+  transition: background 180ms var(--if-ease), color 180ms var(--if-ease);
+}
+
+.pg-bar {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  background: var(--if-surface);
+  border-bottom: 1px solid var(--if-border);
+  padding: 8px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.pg-brand {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--if-font-display);
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--if-text);
+}
+.pg-badge {
+  font-family: var(--if-font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--if-accent-soft);
+  color: var(--if-accent);
+  border: 1px solid var(--if-accent-border);
+}
+.pg-group { display: flex; align-items: center; gap: 6px; }
+.pg-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--if-text-dim);
+  white-space: nowrap;
+}
+.pg-seg {
+  display: inline-flex;
+  background: var(--if-surface-2);
+  border: 1px solid var(--if-border);
+  border-radius: var(--if-r-sm);
+  padding: 2px;
+  gap: 2px;
+  flex-wrap: wrap;
+}
+.pg-seg button {
+  border: none;
+  background: transparent;
+  color: var(--if-text-muted);
+  font-family: var(--if-font-body);
+  font-size: 11.5px;
+  font-weight: 500;
+  padding: 4px 8px;
+  border-radius: 5px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 120ms, color 120ms;
+}
+.pg-seg button:hover { color: var(--if-text); }
+.pg-seg button.active {
+  background: var(--if-accent-soft);
+  color: var(--if-accent);
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px var(--if-accent-border);
+}
+.pg-select {
+  appearance: none;
+  background: var(--if-surface-2);
+  border: 1px solid var(--if-border);
+  border-radius: var(--if-r-sm);
+  color: var(--if-text);
+  font-family: var(--if-font-body);
+  font-size: 11.5px;
+  font-weight: 500;
+  padding: 5px 24px 5px 9px;
+  cursor: pointer;
+  background-image: linear-gradient(45deg, transparent 50%, var(--if-text-muted) 50%), linear-gradient(135deg, var(--if-text-muted) 50%, transparent 50%);
+  background-position: calc(100% - 12px) 50%, calc(100% - 7px) 50%;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+}
+.pg-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid var(--if-border);
+  background: var(--if-surface-2);
+  color: var(--if-text);
+  font-family: var(--if-font-body);
+  font-size: 11.5px;
+  font-weight: 500;
+  padding: 5px 9px;
+  border-radius: var(--if-r-sm);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 120ms, background 120ms;
+}
+.pg-btn:hover { border-color: var(--if-border-strong); background: var(--if-surface-3); }
+.pg-btn.is-on { background: var(--if-accent-soft); color: var(--if-accent); border-color: var(--if-accent-border); }
+
+.pg-note {
+  background: var(--if-surface-2);
+  border-bottom: 1px solid var(--if-border);
+  padding: 8px 20px;
+  font-size: 12.5px;
+  color: var(--if-text-muted);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.pg-note strong { color: var(--if-text); font-weight: 600; }
+.pg-note-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.pg-pill {
+  font-family: var(--if-font-mono);
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--if-surface);
+  border: 1px solid var(--if-border);
+  color: var(--if-text-muted);
+}
+
+/* Diagnostic panel */
+.diag-panel { max-width: 1760px; margin: 16px auto 0; padding: 0 28px; }
+.diag-panel[hidden] { display: none; }
+.diag-card {
+  background: var(--if-surface);
+  border: 1px solid var(--if-accent-border);
+  border-radius: var(--if-r-md);
+  padding: 18px 22px;
+  box-shadow: var(--if-shadow);
+}
+.diag-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.diag-head h2 { font-family: var(--if-font-display); font-size: 15px; font-weight: 700; }
+.diag-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.diag-item { background: var(--if-surface-2); border: 1px solid var(--if-border); border-radius: var(--if-r-sm); padding: 12px 14px; font-size: 13px; }
+.diag-item h3 { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--if-accent); margin-bottom: 5px; }
+.diag-item p { color: var(--if-text-muted); line-height: 1.5; }
+.diag-item code { font-family: var(--if-font-mono); font-size: 11.5px; background: var(--if-surface); padding: 1px 5px; border-radius: 4px; border: 1px solid var(--if-border); color: var(--if-text); }
+
+/* ============================================================================
+   3. SHELL + COLLAPSIBLE TALL TOC SIDEBAR (Strictly 2 grid children!)
+   ============================================================================ */
+.app-shell {
+  width: 100%;
+  margin: 0 auto;
+  padding: 24px 28px 88px;
+  display: grid;
+  grid-template-columns: 256px minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+  transition: grid-template-columns 200ms var(--if-ease);
+}
+html[data-toc="closed"] .app-shell {
+  grid-template-columns: 0px minmax(0, 1fr);
+  gap: 0;
+}
+html[data-toc="closed"] .toc-rail {
+  opacity: 0;
+  pointer-events: none;
+  padding: 0;
+  border-width: 0;
+  overflow: hidden;
+  width: 0;
+}
+
+.toc-rail {
+  grid-column: 1;
+  position: sticky;
+  top: 66px;
+  max-height: calc(100vh - 86px);
+  overflow-y: auto;
+  background: var(--if-surface);
+  border: 1px solid var(--if-border);
+  border-radius: var(--if-r-md);
+  padding: 16px 14px;
+  box-shadow: var(--if-shadow);
+  transition: opacity 150ms var(--if-ease);
+}
+.toc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--if-border);
+}
+.toc-head-title {
+  font-family: var(--if-font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--if-text-muted);
+}
+.toc-collapse-btn {
+  border: 1px solid var(--if-border);
+  background: var(--if-surface-2);
+  color: var(--if-text-muted);
+  border-radius: var(--if-r-xs);
+  font-size: 11px;
+  padding: 2px 7px;
+  cursor: pointer;
+}
+.toc-collapse-btn:hover { color: var(--if-text); border-color: var(--if-border-strong); }
+.toc-bar { height: 5px; background: var(--if-surface-3); border-radius: 999px; overflow: hidden; margin-bottom: 14px; }
+.toc-bar-fill { height: 100%; width: 0%; background: var(--if-accent); transition: width 220ms var(--if-ease); }
+.toc-group { margin-bottom: 14px; }
+.toc-group:last-child { margin-bottom: 0; }
+.toc-sec {
+  font-family: var(--if-font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--if-text-dim);
+  padding: 0 6px 5px;
+  display: flex;
+  justify-content: space-between;
+}
+.toc-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+  font-size: 12.5px;
+  color: var(--if-text-muted);
+  padding: 5px 8px;
+  border-radius: var(--if-r-xs);
+  line-height: 1.35;
+}
+.toc-link:hover { background: var(--if-surface-2); color: var(--if-text); }
+.toc-link.is-done { color: var(--if-text); font-weight: 500; }
+.toc-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--if-border-strong); flex: 0 0 7px; }
+.toc-link.is-ctx .toc-dot { border-radius: 2px; background: var(--if-text-dim); opacity: 0.55; }
+.toc-link.is-done .toc-dot { background: var(--if-ok); }
+
+/* Workspace is ALWAYS column 2 — every section inside shares the exact same width! */
+.workspace {
+  grid-column: 2;
+  min-width: 0;
+  width: 100%;
+}
+
+/* ============================================================================
+   4. SHARED CONTENT COMPONENTS (Unified widths, zero jagged edges)
+   ============================================================================ */
+.doc-header {
+  background: var(--if-surface);
+  border: 1px solid var(--if-border);
+  border-radius: var(--if-r-md);
+  padding: 24px 28px;
+  margin-bottom: 22px;
+  box-shadow: var(--if-shadow);
+}
+.doc-eyebrow {
+  font-family: var(--if-font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--if-accent);
+  margin-bottom: 8px;
+}
+.doc-h1 {
+  font-family: var(--if-font-display);
+  font-size: clamp(24px, 2.4vw, 32px);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.18;
+  color: var(--if-text);
+  margin-bottom: 10px;
+}
+.doc-subhead { font-size: 15px; line-height: 1.6; color: var(--if-text-muted); max-width: 82ch; }
+
+.kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--if-border);
+}
+.kpi-tile {
+  background: var(--if-surface-2);
+  border: 1px solid var(--if-border);
+  border-radius: var(--if-r-sm);
+  padding: 10px 14px;
+}
+.kpi-val {
+  font-family: var(--if-font-display);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--if-text);
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+.kpi-lbl { font-size: 12px; color: var(--if-text-muted); margin-top: 3px; }
+
+.sources-disclosure {
+  margin-top: 16px;
+  background: var(--if-surface-2);
+  border: 1px solid var(--if-border);
+  border-radius: var(--if-r-sm);
+}
+.sources-disclosure summary {
+  cursor: pointer;
+  list-style: none;
+  padding: 9px 14px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--if-text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.sources-disclosure summary::-webkit-details-marker { display: none; }
+.sources-disclosure[open] summary { border-bottom: 1px solid var(--if-border); color: var(--if-text); }
+.sources-list {
+  padding: 10px 14px 12px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 8px 20px;
+  list-style: none;
+}
+.sources-list li { font-size: 12.5px; color: var(--if-text-muted); }
+.sources-list a { color: var(--if-accent); font-weight: 500; text-decoration: none; }
+
+/* Sections */
+.section-block { margin-bottom: 30px; scroll-margin-top: 84px; }
+.section-kicker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--if-border);
+}
+.section-num {
+  font-family: var(--if-font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--if-accent-soft);
+  color: var(--if-accent);
+}
+.section-title { font-family: var(--if-font-display); font-size: 18px; font-weight: 700; letter-spacing: -0.015em; }
+.section-tag { margin-left: auto; font-size: 11.5px; color: var(--if-text-dim); font-family: var(--if-font-mono); }
+
+/* Narrative card: full aligned width, internally balanced prose + audit aside */
+.narrative-card {
+  background: var(--if-surface);
+  border: 1px solid var(--if-border);
+  border-left: 3px solid var(--if-accent);
+  border-radius: var(--if-r-md);
+  padding: 20px 24px;
+  margin-bottom: 18px;
+  box-shadow: var(--if-shadow);
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(240px, 0.75fr);
+  gap: 20px 28px;
+  align-items: start;
+}
+.narrative-head { display: flex; align-items: center; gap: 9px; margin-bottom: 8px; }
+.narrative-title { font-family: var(--if-font-display); font-size: 16px; font-weight: 700; }
+.narrative-body { font-size: 14.5px; line-height: 1.65; color: var(--if-text-muted); }
+.narrative-aside {
+  background: var(--if-surface-2);
+  border: 1px solid var(--if-border);
+  border-radius: var(--if-r-sm);
+  padding: 12px 14px;
+  font-size: 12.5px;
+  color: var(--if-text-muted);
+}
+.narrative-aside-kicker {
+  font-family: var(--if-font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--if-accent);
+  margin-bottom: 6px;
+}
+.narrative-aside ul { padding-left: 16px; display: flex; flex-direction: column; gap: 5px; }
+.narrative-aside strong { color: var(--if-text); }
+
+/* Comparison cards */
+.cmp-wrap {
+  background: var(--if-surface);
+  border: 1px solid var(--if-border);
+  border-radius: var(--if-r-md);
+  padding: 22px 24px;
+  margin-bottom: 18px;
+  box-shadow: var(--if-shadow);
+}
+.cmp-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 16px;
+}
+.cmp-title { font-family: var(--if-font-display); font-size: 16px; font-weight: 700; }
+.cmp-lead {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--if-text-muted);
+  background: var(--if-surface-2);
+  border: 1px solid var(--if-border);
+  border-radius: 999px;
+  padding: 3px 10px;
+}
+.cmp-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  align-items: stretch;
+}
+.cmp-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+  background: var(--if-surface-2);
+  border: 1px solid var(--if-border);
+  border-radius: var(--if-r-sm);
+  min-width: 0;
+}
+.cmp-card.is-hi { background: var(--if-accent-soft); border-color: var(--if-accent-border); }
+.cmp-card-top { display: flex; flex-direction: column; gap: 6px; }
+.cmp-card-badge {
+  align-self: flex-start;
+  font-family: var(--if-font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 2px 7px;
+  border-radius: 999px;
+  color: var(--if-accent);
+  background: var(--if-surface);
+  border: 1px solid var(--if-accent-border);
+}
+.cmp-card-title { font-family: var(--if-font-display); font-size: 15px; font-weight: 700; line-height: 1.3; }
+.cmp-card-body { font-size: 13.5px; line-height: 1.58; color: var(--if-text-muted); }
+.cmp-kv-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--if-border);
+}
+.cmp-kv { display: flex; flex-direction: column; gap: 3px; }
+.cmp-kv-label { font-family: var(--if-font-mono); font-size: 11px; font-weight: 600; color: var(--if-accent); }
+.cmp-kv-value { font-size: 13px; line-height: 1.5; color: var(--if-text); }
+
+/* Data table */
+.tbl-wrap {
+  background: var(--if-surface);
+  border: 1px solid var(--if-border);
+  border-radius: var(--if-r-md);
+  padding: 20px 24px;
+  margin-bottom: 18px;
+  box-shadow: var(--if-shadow);
+  overflow-x: auto;
+}
+.tbl-title { font-family: var(--if-font-display); font-size: 16px; font-weight: 700; margin-bottom: 12px; }
+.data-tbl { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.data-tbl th {
+  text-align: left;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--if-text-dim);
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--if-border-strong);
+}
+.data-tbl td {
+  padding: 12px;
+  border-bottom: 1px solid var(--if-border);
+  vertical-align: top;
+  color: var(--if-text-muted);
+  line-height: 1.52;
+}
+.data-tbl tr:last-child td { border-bottom: none; }
+.data-tbl td:first-child { width: 200px; color: var(--if-text); font-weight: 600; }
+.tone-pill { display: inline-block; margin-top: 4px; font-family: var(--if-font-mono); font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 999px; }
+.tone-ok    { background: var(--if-ok-soft); color: var(--if-ok); }
+.tone-warn  { background: var(--if-warn-soft); color: var(--if-warn); }
+.tone-muted { background: var(--if-surface-2); color: var(--if-text-muted); border: 1px solid var(--if-border); }
+.tbl-footnote { margin-top: 12px; font-size: 12.5px; color: var(--if-text-dim); display: flex; align-items: center; gap: 6px; }
+
+/* Decision cards */
+.q-grid { display: flex; flex-direction: column; gap: 18px; }
+.q-card {
+  background: var(--if-surface);
+  border: 1px solid var(--if-border);
+  border-radius: var(--if-r-md);
+  padding: 22px 24px;
+  box-shadow: var(--if-shadow);
+  scroll-margin-top: 84px;
+}
+.q-card.is-answered { border-color: var(--if-accent-border); }
+.q-meta { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.q-num { font-family: var(--if-font-mono); font-size: 11px; font-weight: 700; color: var(--if-accent); text-transform: uppercase; letter-spacing: 0.06em; }
+.q-status { font-family: var(--if-font-mono); font-size: 11px; padding: 2px 8px; border-radius: 999px; background: var(--if-surface-2); color: var(--if-text-dim); border: 1px solid var(--if-border); }
+.q-card.is-answered .q-status { background: var(--if-ok-soft); color: var(--if-ok); border-color: transparent; }
+.q-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  gap: 24px;
+  align-items: start;
+}
+.q-why { font-size: 13.5px; color: var(--if-text-muted); line-height: 1.55; margin-bottom: 8px; }
+.q-label { font-family: var(--if-font-display); font-size: 17px; font-weight: 700; letter-spacing: -0.015em; line-height: 1.3; margin-bottom: 10px; }
+.q-stakes { font-size: 13px; line-height: 1.55; color: var(--if-text-muted); background: var(--if-surface-2); border-radius: var(--if-r-sm); padding: 10px 13px; margin-bottom: 12px; }
+.q-stakes strong { color: var(--if-text); }
+
+.rec-box { background: var(--if-accent-soft); border: 1px solid var(--if-accent-border); border-radius: var(--if-r-sm); padding: 11px 14px; font-size: 13px; line-height: 1.52; }
+.rec-top { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.rec-tag { font-family: var(--if-font-mono); font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--if-accent); }
+.rec-conf { font-family: var(--if-font-mono); font-size: 10px; padding: 1px 6px; border-radius: 999px; background: var(--if-surface); color: var(--if-text-muted); border: 1px solid var(--if-border); }
+.rec-risk { margin-top: 5px; font-size: 12.5px; color: var(--if-text-muted); }
+
+.opt-list { display: flex; flex-direction: column; gap: 8px; }
+.opt-btn {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  width: 100%;
+  text-align: left;
+  padding: 12px 14px;
+  background: var(--if-surface-2);
+  border: 1px solid var(--if-border);
+  border-radius: var(--if-r-sm);
+  cursor: pointer;
+  color: var(--if-text);
+  font-family: var(--if-font-body);
+  transition: border-color 120ms, background 120ms;
+}
+.opt-btn:hover { border-color: var(--if-border-strong); background: var(--if-surface-3); }
+.opt-btn.selected { background: var(--if-accent-soft); border-color: var(--if-accent); }
+.opt-dot {
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  border-radius: 50%;
+  border: 1.5px solid var(--if-border-strong);
+  display: grid;
+  place-items: center;
+  background: var(--if-surface);
+}
+.opt-btn.selected .opt-dot { border-color: var(--if-accent); }
+.opt-btn.selected .opt-dot::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--if-accent); }
+.opt-body { flex: 1 1 auto; min-width: 0; }
+.opt-title-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.opt-title { font-size: 13.5px; font-weight: 600; color: var(--if-text); line-height: 1.35; }
+.opt-rec-pill { font-family: var(--if-font-mono); font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 999px; background: var(--if-accent); color: var(--if-on-accent); }
+.opt-desc { font-size: 12.5px; color: var(--if-text-muted); margin-top: 3px; line-height: 1.48; }
+
+/* Stands / Revisit */
+.dfy-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 10px; }
+.dfy-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 14px;
+  background: var(--if-surface-2);
+  border: 1px solid var(--if-border);
+  border-radius: var(--if-r-sm);
+}
+.dfy-row.is-revisit { background: var(--if-warn-soft); border-color: var(--if-warn); }
+.dfy-title { font-size: 13.5px; font-weight: 600; color: var(--if-text); }
+.dfy-desc { font-size: 12.5px; color: var(--if-text-muted); margin-top: 3px; line-height: 1.45; }
+.dfy-toggle { flex: 0 0 auto; display: inline-flex; background: var(--if-surface); border: 1px solid var(--if-border); border-radius: var(--if-r-sm); padding: 2px; }
+.dfy-toggle button { border: none; background: transparent; padding: 4px 10px; font-size: 11.5px; font-weight: 600; border-radius: 5px; cursor: pointer; color: var(--if-text-muted); font-family: var(--if-font-body); }
+.dfy-toggle button.active-stands  { background: var(--if-ok-soft); color: var(--if-ok); }
+.dfy-toggle button.active-revisit { background: var(--if-warn-soft); color: var(--if-warn); }
+
+/* /usable in-place help */
+.if-term {
+  all: unset;
+  cursor: pointer;
+  font-weight: 500;
+  color: var(--if-text);
+  text-decoration: underline solid var(--if-accent);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+}
+.if-term:hover, .if-term[aria-expanded="true"] { color: var(--if-accent); }
+.if-fn {
+  all: unset;
+  cursor: pointer;
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  margin-left: 4px;
+  border: 1px solid var(--if-accent-border);
+  border-radius: 50%;
+  background: var(--if-accent-soft);
+  color: var(--if-accent);
+  font-family: var(--if-font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  vertical-align: 1px;
+}
+.if-fn:hover, .if-fn[aria-expanded="true"] { background: var(--if-accent); color: var(--if-on-accent); }
+.if-term:focus-visible, .if-fn:focus-visible { outline: 2px solid var(--if-accent); outline-offset: 2px; border-radius: 3px; }
+
+#term-pop {
+  position: absolute;
+  z-index: 90;
+  width: min(370px, calc(100vw - 24px));
+  padding: 14px 16px;
+  border-radius: var(--if-r-md);
+  background: var(--if-pop-bg);
+  color: var(--if-pop-text);
+  box-shadow: 0 14px 36px oklch(8% 0.02 250 / 0.36);
+  font-size: 13px;
+  line-height: 1.52;
+  border: 1px solid oklch(100% 0 0 / 0.08);
+}
+#term-pop[hidden] { display: none; }
+#term-pop:focus { outline: none; }
+#term-pop .pop-title { font-family: var(--if-font-display); font-size: 14px; font-weight: 700; margin: 0 24px 5px 0; }
+#term-pop .pop-why { color: var(--if-pop-muted); font-style: italic; margin-top: 7px; }
+#term-pop .pop-src { font-family: var(--if-font-mono); font-size: 11px; color: var(--if-pop-muted); margin-top: 9px; padding-top: 8px; border-top: 1px solid oklch(100% 0 0 / 0.12); }
+#term-pop .pop-close { all: unset; position: absolute; top: 8px; right: 12px; cursor: pointer; font-size: 18px; color: var(--if-pop-muted); }
+
+/* Glossary */
+.glossary-box { margin-top: 24px; background: var(--if-surface); border: 1px solid var(--if-border); border-radius: var(--if-r-md); }
+.glossary-box summary { cursor: pointer; list-style: none; padding: 14px 20px; font-family: var(--if-font-display); font-size: 14px; font-weight: 700; display: flex; justify-content: space-between; }
+.glossary-box summary::-webkit-details-marker { display: none; }
+.glossary-grid { padding: 14px 20px 18px; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px 20px; border-top: 1px solid var(--if-border); }
+.glossary-item dt { font-weight: 700; font-size: 13px; margin-bottom: 2px; }
+.glossary-item dd { font-size: 12.5px; color: var(--if-text-muted); line-height: 1.48; }
+.glossary-basis { font-family: var(--if-font-mono); font-size: 10.5px; color: var(--if-text-dim); margin-top: 3px; }
+
+/* ============================================================================
+   5. SIX DISTINCT WIDE-CANVAS LAYOUTS
+   ============================================================================ */
+
+/* ── LAYOUT 1: DOC + COLLAPSIBLE TOC (Unified fluid wide canvas up to 1760px) ── */
+html[data-layout="doc-toc"] .app-shell {
+  max-width: 1760px;
+}
+
+/* ── LAYOUT 2: WIDE BENTO BRIEF (2-up Decision Grid, up to 1860px) ── */
+html[data-layout="bento"] .app-shell {
+  max-width: 1860px;
+}
+html[data-layout="bento"] .q-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  align-items: start;
+}
+html[data-layout="bento"] .q-inner {
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+
+/* ── LAYOUT 3: FULL-BLEED SPLIT WORKBENCH (100% viewport: Brief left | Decisions right) ── */
+html[data-layout="split"] .app-shell {
+  max-width: none;
+  padding: 20px 24px 64px;
+}
+html[data-layout="split"] .workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: 24px;
+  align-items: start;
+}
+html[data-layout="split"] .doc-header {
+  grid-column: 1 / -1;
+  margin-bottom: 4px;
+}
+html[data-layout="split"] .pane-brief {
+  position: sticky;
+  top: 66px;
+  max-height: calc(100vh - 86px);
+  overflow-y: auto;
+  padding-right: 8px;
+}
+html[data-layout="split"] .pane-decisions { min-width: 0; }
+html[data-layout="split"] .narrative-card { grid-template-columns: 1fr; }
+html[data-layout="split"] .cmp-grid { grid-template-columns: 1fr; }
+html[data-layout="split"] .cmp-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 14px 18px;
+  align-items: start;
+}
+html[data-layout="split"] .cmp-kv-list { margin-top: 0; padding-top: 0; border-top: none; border-left: 1px solid var(--if-border); padding-left: 14px; }
+html[data-layout="split"] .q-inner { grid-template-columns: 1fr; gap: 12px; }
+html[data-layout="split"] .dfy-list { grid-template-columns: 1fr; }
+.pane-bar {
+  display: none;
+  font-family: var(--if-font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--if-accent);
+  background: var(--if-accent-soft);
+  border: 1px solid var(--if-accent-border);
+  border-radius: var(--if-r-sm);
+  padding: 6px 12px;
+  margin-bottom: 14px;
+  justify-content: space-between;
+}
+html[data-layout="split"] .pane-bar { display: flex; }
+
+/* ── LAYOUT 4: GUIDED STEPPER + LIVE CONTEXT DRAWER ── */
+.stepper-stage { display: none; }
+html[data-layout="stepper"] .app-shell { max-width: 1760px; }
+html[data-layout="stepper"] .pane-brief,
+html[data-layout="stepper"] .pane-decisions { display: none; }
+html[data-layout="stepper"] .stepper-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(340px, 0.75fr);
+  gap: 24px;
+  align-items: start;
+}
+.step-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--if-border);
+}
+.step-dots { display: flex; gap: 6px; flex-wrap: wrap; }
+.step-dot-btn {
+  border: 1px solid var(--if-border);
+  background: var(--if-surface-2);
+  color: var(--if-text-muted);
+  font-family: var(--if-font-mono);
+  font-size: 11px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.step-dot-btn.active { background: var(--if-accent); color: var(--if-on-accent); border-color: var(--if-accent); }
+.step-dot-btn.done { border-color: var(--if-ok); color: var(--if-ok); }
+.step-btn {
+  border: 1px solid var(--if-border);
+  background: var(--if-surface);
+  color: var(--if-text);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 8px 16px;
+  border-radius: var(--if-r-sm);
+  cursor: pointer;
+}
+.step-btn.primary { background: var(--if-accent); color: var(--if-on-accent); border-color: var(--if-accent); }
+.ctx-drawer {
+  position: sticky;
+  top: 66px;
+  background: var(--if-surface);
+  border: 1px solid var(--if-border);
+  border-radius: var(--if-r-md);
+  padding: 18px 20px;
+  box-shadow: var(--if-shadow);
+}
+.ctx-tabs { display: flex; gap: 4px; margin-bottom: 14px; background: var(--if-surface-2); padding: 3px; border-radius: var(--if-r-sm); }
+.ctx-tabs button {
+  flex: 1;
+  border: none;
+  background: transparent;
+  color: var(--if-text-muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 6px 8px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+.ctx-tabs button.active { background: var(--if-surface); color: var(--if-accent); box-shadow: 0 1px 2px oklch(10% 0.01 250 / 0.08); }
+.ctx-body { font-size: 13px; color: var(--if-text-muted); line-height: 1.55; }
+.ctx-body h4 { font-family: var(--if-font-display); font-size: 14px; color: var(--if-text); margin: 10px 0 4px; }
+.ctx-body h4:first-child { margin-top: 0; }
+.ctx-body ul { padding-left: 16px; display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+
+/* ── LAYOUT 5: EXECUTIVE DECISION BOARD (Decisions First, Evidence Below) ── */
+html[data-layout="board"] .app-shell { max-width: 1860px; }
+html[data-layout="board"] .workspace {
+  display: flex;
+  flex-direction: column;
+}
+html[data-layout="board"] .doc-header     { order: 1; }
+html[data-layout="board"] .pane-decisions { order: 2; }
+html[data-layout="board"] .pane-brief     { order: 3; }
+html[data-layout="board"] .q-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+html[data-layout="board"] .q-inner { grid-template-columns: 1fr; gap: 12px; }
+.board-banner {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  background: var(--if-accent-soft);
+  border: 1px solid var(--if-accent-border);
+  border-radius: var(--if-r-md);
+  padding: 12px 18px;
+  margin-bottom: 18px;
+  font-size: 13px;
+}
+html[data-layout="board"] .board-banner { display: flex; }
+
+/* ── LAYOUT 6: BEFORE / CURRENT 640px BASELINE (Accurately 640px in col 2!) ── */
+html[data-layout="baseline"] .app-shell {
+  max-width: 960px;
+  grid-template-columns: 232px 640px;
+  justify-content: center;
+}
+html[data-layout="baseline"] .kpi-strip { display: none; }
+html[data-layout="baseline"] .narrative-card { grid-template-columns: 1fr; }
+html[data-layout="baseline"] .narrative-aside { display: none; }
+html[data-layout="baseline"] .cmp-grid { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+html[data-layout="baseline"] .cmp-kv { flex-direction: row; justify-content: space-between; gap: 8px; padding-top: 6px; border-top: 1px solid var(--if-border); }
+html[data-layout="baseline"] .cmp-kv-value { text-align: right; font-size: 12px; }
+html[data-layout="baseline"] .cmp-kv-label { font-size: 11px; color: var(--if-text-muted); }
+html[data-layout="baseline"] .cmp-lead { display: none; }
+html[data-layout="baseline"] .q-inner { grid-template-columns: 1fr; gap: 12px; }
+html[data-layout="baseline"] .dfy-list { grid-template-columns: 1fr; }
+.baseline-orphan-caption {
+  display: none;
+  margin-top: 12px;
+  font-size: 12.5px;
+  font-style: italic;
+  color: var(--if-bad);
+  background: var(--if-bad-soft);
+  padding: 8px 12px;
+  border-radius: var(--if-r-xs);
+  border: 1px dashed var(--if-bad);
+}
+html[data-layout="baseline"] .baseline-orphan-caption { display: block; }
+
+@media (max-width: 1120px) {
+  .app-shell,
+  html[data-layout="baseline"] .app-shell { grid-template-columns: 1fr; }
+  .toc-rail { display: none; }
+  .workspace { grid-column: 1; }
+  html[data-layout="split"] .workspace,
+  html[data-layout="stepper"] .stepper-stage,
+  html[data-layout="bento"] .q-grid,
+  html[data-layout="board"] .q-grid,
+  .narrative-card, .cmp-grid, .q-inner, .kpi-strip, .diag-grid {
+    grid-template-columns: 1fr;
+  }
+  html[data-layout="split"] .pane-brief { position: static; max-height: none; overflow: visible; }
+}
+</style>
+</head>
+<body>
+
+<header class="pg-bar" aria-label="Playground controls">
+  <div class="pg-brand">
+    <span>intake-form</span>
+    <span class="pg-badge">Playground</span>
+  </div>
+
+  <button type="button" class="pg-btn is-on" id="ctrl-toc" title="Toggle tall table of contents sidebar">
+    ☰ TOC
+  </button>
+
+  <div class="pg-group">
+    <span class="pg-label">Layout</span>
+    <div class="pg-seg" id="ctrl-layout" role="group" aria-label="Layout mode">
+      <button type="button" data-val="doc-toc" class="active">Doc + TOC</button>
+      <button type="button" data-val="bento">Wide Bento</button>
+      <button type="button" data-val="split">Full-Bleed Split</button>
+      <button type="button" data-val="stepper">Guided + Context</button>
+      <button type="button" data-val="board">Decision Board</button>
+      <button type="button" data-val="baseline">Before (640px)</button>
+    </div>
+  </div>
+
+  <div class="pg-group">
+    <span class="pg-label">Skin</span>
+    <select class="pg-select" id="ctrl-skin" aria-label="Color skin">
+      <option value="slate" selected>Slate (New Default)</option>
+      <option value="paper">Paper (Warm + Teal)</option>
+      <option value="studio">Studio (Refined Violet)</option>
+      <option value="copper">Copper (Warm Craft)</option>
+      <option value="nordic">Nordic (Technical Cyan)</option>
+      <option value="default">Current Default</option>
+    </select>
+  </div>
+
+  <div class="pg-group">
+    <span class="pg-label">Type</span>
+    <select class="pg-select" id="ctrl-font" aria-label="Typeface pairing">
+      <option value="inter" selected>Inter (Clean UI)</option>
+      <option value="jakarta">Plus Jakarta + Inter</option>
+      <option value="editorial">Newsreader Serif + Inter</option>
+      <option value="plex">IBM Plex Sans + Mono</option>
+      <option value="system">Apple System Native</option>
+    </select>
+  </div>
+
+  <button type="button" class="pg-btn" id="ctrl-mode">◐ <span id="mode-text">Dark</span></button>
+  <button type="button" class="pg-btn" id="ctrl-diag" aria-expanded="false">Caption fix</button>
+</header>
+
+<div class="pg-note">
+  <div id="layout-explainer">
+    <strong>Doc + Collapsible TOC:</strong> Fluid wide canvas (up to 1760px) with unified aligned container edges, 2-column decision cards, and a tall sticky TOC you can collapse anytime with <strong>☰ TOC</strong>.
+  </div>
+  <div class="pg-note-pills">
+    <span class="pg-pill">Click underlined terms or ⓘ icons</span>
+    <span class="pg-pill" id="live-count">0 / 4 decided</span>
+  </div>
+</div>
+
+<section class="diag-panel" id="diag-panel" hidden>
+  <div class="diag-card">
+    <div class="diag-head">
+      <h2>Root-cause diagnosis: why "Every number below…" landed orphaned at the bottom of page 2</h2>
+      <button type="button" class="pg-btn" id="diag-close">Close</button>
+    </div>
+    <div class="diag-grid">
+      <div class="diag-item">
+        <h3>1. Ambiguous spec field: <code>caption</code></h3>
+        <p>In the JSON spec, <code>"caption"</code> sits right after <code>"title"</code> and above <code>"cards"</code>, so authors write lead-ins like <em>"Every number below…"</em>. The renderer outputs <code>caption</code> as a bottom <code>&lt;figcaption&gt;</code> — right above the <strong>Next</strong> button with nothing below it.</p>
+      </div>
+      <div class="diag-item">
+        <h3>2. Isolated <code>0/0</code> wizard pages</h3>
+        <p>Step-by-step mode puts every non-input block on its own page with a <code>0/0</code> counter. Readers lose context by the time they reach the decisions, and authors can't tell what sits above or below.</p>
+      </div>
+      <div class="diag-item">
+        <h3>3. Structural fix demonstrated here</h3>
+        <p>Split <code>lead</code> (provenance pill above the grid with an <code>ⓘ</code> popover) from <code>footnote</code> (strictly below); collapse <code>sources</code> into one disclosure; and keep context connected to decisions.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="app-shell">
+  <aside class="toc-rail" aria-label="Table of contents">
+    <div class="toc-head">
+      <span class="toc-head-title">Contents · <span id="rail-count">0 / 4</span></span>
+      <button type="button" class="toc-collapse-btn" id="toc-hide-btn" title="Collapse sidebar">← Hide</button>
+    </div>
+    <div class="toc-bar"><div class="toc-bar-fill" id="rail-fill"></div></div>
+
+    <div class="toc-group">
+      <div class="toc-sec"><span>01 · Today vs. After</span><span>Context</span></div>
+      <a class="toc-link is-ctx" href="#sec-week"><span class="toc-dot"></span>Why this pivot came up</a>
+      <a class="toc-link is-ctx" href="#blk-moments"><span class="toc-dot"></span>Three moments in your week</a>
+      <a class="toc-link is-ctx" href="#blk-map"><span class="toc-dot"></span>Plain-English pivot map</a>
+    </div>
+    <div class="toc-group">
+      <div class="toc-sec"><span>02 · Trade-offs</span><span>Context</span></div>
+      <a class="toc-link is-ctx" href="#sec-tradeoffs"><span class="toc-dot"></span>What you stand to lose</a>
+      <a class="toc-link is-ctx" href="#blk-sunkcost"><span class="toc-dot"></span>Both sunk-cost traps</a>
+    </div>
+    <div class="toc-group">
+      <div class="toc-sec"><span>03 · Your 4 Decisions</span><span id="rail-q4">0/4</span></div>
+      <a class="toc-link" href="#q-pivot_scope" data-nav="pivot_scope"><span class="toc-dot"></span>1. How far to go now</a>
+      <a class="toc-link" href="#q-solo_features_fate" data-nav="solo_features_fate"><span class="toc-dot"></span>2. Freshly coded Ideas/Epics</a>
+      <a class="toc-link" href="#q-community_workflow_preference" data-nav="community_workflow_preference"><span class="toc-dot"></span>3. Community workflow</a>
+      <a class="toc-link" href="#q-cleanup_appetite" data-nav="cleanup_appetite"><span class="toc-dot"></span>4. How hard to cut code</a>
+    </div>
+    <div class="toc-group">
+      <div class="toc-sec"><span>04 · Defaults</span><span>5 Stands</span></div>
+      <a class="toc-link is-done" href="#q-decided_engineering_defaults"><span class="toc-dot"></span>5 reversible defaults</a>
+      <a class="toc-link is-ctx" href="#glossary"><span class="toc-dot"></span>Glossary &amp; Sources</a>
+    </div>
+  </aside>
+
+  <main class="workspace">
+    <header class="doc-header">
+      <div class="doc-eyebrow">Decision Brief · Turn Pivot · ~4 min</div>
+      <h1 class="doc-h1">Getting Out of the Weeds: What Pivoting Turn Buys You (and What You Give Up)</h1>
+      <p class="doc-subhead">
+        An honest, jargon-free look at how your week with Turn changes if we pivot — what gets simpler, what you stand to lose, how
+        <button class="if-term" data-term="sunk_cost">sunk-cost gravity</button> pulls in both directions, and the 4 calls only you can make.
+      </p>
+
+      <div class="kpi-strip">
+        <div class="kpi-tile">
+          <div class="kpi-val">6.3s → &lt;150ms <button class="if-fn" data-term="load_time" aria-label="About load time">i</button></div>
+          <div class="kpi-lbl">Monday overview load (Wave A)</div>
+        </div>
+        <div class="kpi-tile">
+          <div class="kpi-val">97% terminal</div>
+          <div class="kpi-lbl">606 / 627 runs vs. 0.64% browser</div>
+        </div>
+        <div class="kpi-tile">
+          <div class="kpi-val">~22% / 60% <button class="if-fn" data-term="deletion_budget" aria-label="About deletion budget">i</button></div>
+          <div class="kpi-lbl">Code (~31k LOC) &amp; tables (47→19) cut</div>
+        </div>
+        <div class="kpi-tile">
+          <div class="kpi-val">~650–900 cr <button class="if-fn" data-term="wave_a" aria-label="About Wave A">i</button></div>
+          <div class="kpi-lbl">Wave A circuit-breaker (1–3 days)</div>
+        </div>
+      </div>
+
+      <details class="sources-disclosure">
+        <summary>
+          <span>Background reading (7 optional links — everything you need to decide is right here)</span>
+          <span style="font-family:var(--if-font-mono);font-size:11px;">Expand ▾</span>
+        </summary>
+        <ul class="sources-list">
+          <li><a href="#sec-week" onclick="return false;">Open Turn live ↗</a> — 78 open items, 14 waiting on you</li>
+          <li><a href="#sec-week" onclick="return false;">Original cross-repo review (turn#780) ↗</a> — Audit trigger</li>
+          <li><a href="#sec-week" onclick="return false;">Usage Census &amp; Deletion Budget (turn#794) ↗</a> — Retiring unused solo code</li>
+          <li><a href="#sec-week" onclick="return false;">Fission-AI / OpenSpec ↗</a> — 77k stars, MIT, beta Worksets</li>
+          <li><a href="#sec-week" onclick="return false;">GitHub / spec-kit ↗</a> — 155k stars, MIT, native Copilot CLI skills</li>
+          <li><a href="#sec-week" onclick="return false;">obra / superpowers ↗</a> — 337k stars, MIT, already cloned locally</li>
+          <li><a href="#sec-week" onclick="return false;">Full technical audit &amp; wave blueprint ↗</a> — LOC, table ledgers, credit math</li>
+        </ul>
+      </details>
+    </header>
+
+    <section class="stepper-stage" id="stepper-stage" aria-label="Guided decision stepper">
+      <div>
+        <div id="stepper-card-mount"></div>
+        <div class="step-nav">
+          <button type="button" class="step-btn" id="step-prev">← Previous</button>
+          <div class="step-dots" id="step-dots"></div>
+          <button type="button" class="step-btn primary" id="step-next">Next →</button>
+        </div>
+      </div>
+      <aside class="ctx-drawer" aria-label="Live evidence drawer">
+        <div class="ctx-tabs" id="ctx-tabs">
+          <button type="button" data-tab="week" class="active">Today vs. After</button>
+          <button type="button" data-tab="map">Pivot Map</button>
+          <button type="button" data-tab="risks">Risks &amp; Sunk Cost</button>
+        </div>
+        <div class="ctx-body" id="ctx-body"></div>
+      </aside>
+    </section>
+
+    <div class="pane-brief" id="pane-brief">
+      <div class="pane-bar">
+        <span>Context &amp; Evidence Brief</span>
+        <span>Pinned &amp; scrollable while deciding →</span>
+      </div>
+
+      <section class="section-block" id="sec-week">
+        <div class="section-kicker">
+          <span class="section-num">01</span>
+          <h2 class="section-title">Your Week: Today vs. After</h2>
+          <span class="section-tag">Measured 14-day Turn data</span>
+        </div>
+
+        <article class="narrative-card">
+          <div>
+            <div class="narrative-head">
+              <span aria-hidden="true">🧭</span>
+              <h3 class="narrative-title">What you asked Turn to be vs. what it turned into</h3>
+            </div>
+            <p class="narrative-body">
+              Back in November you described what you actually want: to <em>"kick things off, see the end product, and occasionally chime in without derailing."</em> Today you named why it still feels draining: <em>"everything is flat — just a laundry list with no distinction between exploration, research, ideas, and a hardened workflow."</em> Auditing two weeks of live data showed the root cause: Turn grew to 141,000 lines of solo code built around single-repo bug tickets, even though 97% of your real work runs in terminal chats across multiple projects — and over half of Turn's background machinery sits unused.
+            </p>
+          </div>
+          <div class="narrative-aside">
+            <div class="narrative-aside-kicker">Audit snapshot (Dec 1–14)</div>
+            <ul>
+              <li><strong>141k LOC</strong> solo codebase</li>
+              <li><strong>97%</strong> of runs in terminal chats</li>
+              <li><strong>28 of 47</strong> sidecar tables dormant</li>
+              <li><strong>14 items</strong> waiting on you today</li>
+            </ul>
+          </div>
+        </article>
+
+        <div class="cmp-wrap" id="blk-moments">
+          <div class="cmp-header">
+            <h3 class="cmp-title">Three concrete moments in your week — Today vs. After the Pivot</h3>
+            <div class="cmp-lead">
+              <span>Every number below is measured from your last 14 days of live Turn activity unless marked estimated.</span>
+              <button class="if-fn" data-term="audit_window" aria-label="About the 14-day window">i</button>
+            </div>
+          </div>
+
+          <div class="cmp-grid">
+            <div class="cmp-card is-hi">
+              <div class="cmp-card-top">
+                <span class="cmp-card-badge">Today vs. After</span>
+                <h4 class="cmp-card-title">1. Opening Turn on Monday</h4>
+                <p class="cmp-card-body">
+                  Today, Turn takes over 6 seconds<button class="if-fn" data-term="load_time" aria-label="About 6.3s load time">i</button> to open a flat 78-item list where a big vision like "Master Plan: Suno v6" sits beside a one-line test fix. Fourteen items sit waiting on you — 6 from reviewer bounces and 5 from review-context snags.
+                </p>
+              </div>
+              <ul class="cmp-kv-list">
+                <li class="cmp-kv">
+                  <span class="cmp-kv-label">After (<button class="if-term" data-term="wave_a">Wave A</button>, Days 1–3)</span>
+                  <span class="cmp-kv-value">Opens in under 150 ms; all 14 stuck items cleared or cleanly parked.</span>
+                </li>
+                <li class="cmp-kv">
+                  <span class="cmp-kv-label">After (Wave D, Week 4)</span>
+                  <span class="cmp-kv-value">Opens to your high-level Goals &amp; Epics by default. Routine work stays folded out of sight, expands automatically to the exact failing step only when trouble repeats, and folds back up once green.</span>
+                </li>
+              </ul>
+            </div>
+
+            <div class="cmp-card">
+              <div class="cmp-card-top">
+                <span class="cmp-card-badge">Exploration → Execution</span>
+                <h4 class="cmp-card-title">2. Having a new music or tool idea</h4>
+                <p class="cmp-card-body">
+                  Since abandoning GSD, Turn has had no step-by-step workflow separating "just exploring an idea" from "research whether this is worth it" from "harden a plan and ship in phases." You ended up dumping ideas into the flat queue or coding custom Ideas/Epics screens solo.
+                </p>
+              </div>
+              <ul class="cmp-kv-list">
+                <li class="cmp-kv">
+                  <span class="cmp-kv-label">After (Wave A, Days 1–3)</span>
+                  <span class="cmp-kv-value">10 battle-tested execution skills already on your Mac (<button class="if-term" data-term="superpowers">obra/superpowers</button>) linked immediately; 30-minute live test of <button class="if-term" data-term="openspec">OpenSpec</button> vs. <button class="if-term" data-term="speckit">GitHub spec-kit</button> on a real repo-less idea and your music workspace.</span>
+                </li>
+                <li class="cmp-kv">
+                  <span class="cmp-kv-label">After (Wave D, Week 4)</span>
+                  <span class="cmp-kv-value">Separate Idea &amp; Research shelf; promoting an idea requires a hardened plan; active community tooling handles phased execution while Turn tracks goals and guards your budget.</span>
+                </li>
+              </ul>
+            </div>
+
+            <div class="cmp-card">
+              <div class="cmp-card-top">
+                <span class="cmp-card-badge">Less plumbing noise</span>
+                <h4 class="cmp-card-title">3. What interrupts your day</h4>
+                <p class="cmp-card-body">
+                  Last 48 hours: Observer stuck on two fabricated commit hashes; Drain Reports stuck twice on a literal path string; Sound schema fix stuck because reviewers couldn't read the DB schema; Ideas Phase 2 failed twice after reading 140 KB diffs via grep.
+                </p>
+              </div>
+              <ul class="cmp-kv-list">
+                <li class="cmp-kv">
+                  <span class="cmp-kv-label">After (Wave A–B)</span>
+                  <span class="cmp-kv-value">Bad commit hashes blocked before submission; tests &amp; screenshots verified before paying for an AI reviewer; large diffs chunked cleanly; safe read-only schema snapshots supplied automatically — keeping the repro tools that caught 93%<button class="if-fn" data-term="repro_catch" aria-label="About 93% catch rate">i</button> of real bugs.</span>
+                </li>
+                <li class="cmp-kv">
+                  <span class="cmp-kv-label">Review spend (estimated)</span>
+                  <span class="cmp-kv-value">Drops from ~55–65k credits/2 wks to ~26–34k (1-reviewer) or ~35–44k (2-reviewer)<button class="if-fn" data-term="credit_math" aria-label="About credit math">i</button>.</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          <p class="baseline-orphan-caption">
+            ⚠ Before-mode bug: "Every number below is measured from your last 14 days of live Turn activity unless marked estimated." — rendered at the bottom with nothing below it!
+          </p>
+        </div>
+
+        <div class="tbl-wrap" id="blk-map">
+          <h3 class="tbl-title">Plain-English Map of the Pivot (No Code Jargon)</h3>
+          <table class="data-tbl">
+            <thead>
+              <tr><th>Bucket</th><th>What it means for you</th><th>Examples</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Stays as-is<br><span class="tone-pill tone-ok">Already works</span></td>
+                <td>Your single home for every personal project, budgets, independent review with real bug-repro tools, <button class="if-term" data-term="work_quarantine">work-repo quarantine</button>, and full UI + terminal parity.</td>
+                <td>Unified queue across personal projects; credit caps; work-repo quarantine; independent review daemon.</td>
+              </tr>
+              <tr>
+                <td>Reused from community<br><span class="tone-pill tone-ok">Anti-NIH</span></td>
+                <td>Stop building solo workflows from scratch — attach to active MIT open-source projects you can eventually contribute back to.</td>
+                <td>obra/superpowers (337k stars, on your Mac) + OpenSpec (77k stars) or GitHub spec-kit (155k stars), or local Markdown fallback.</td>
+              </tr>
+              <tr>
+                <td>Built cleanly<br><span class="tone-pill tone-muted">Thin glue</span></td>
+                <td>Only the personal layer no off-the-shelf tool owns: your cross-project Goal graph (auto-fold / auto-expand), clean review bundles, and live safety guards.</td>
+                <td>Goal/Epic links &amp; folded queue view; fast (&lt;150 ms) overview; pre-review sanity gates; terminal safety guard.</td>
+              </tr>
+              <tr>
+                <td>Retired / stopped<br><span class="tone-pill tone-warn">Less upkeep</span></td>
+                <td>Delete solo machinery you barely use or that caused fragile false alarms, so future changes stop breaking sideways.</td>
+                <td>Unused browser "Start session" runner (0.64%); 28 empty/dormant sidecar tables; brittle 3,900-line transcript policer; bespoke Ideas/Epics if replaced.</td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="tbl-footnote">
+            <span>Estimated net reduction: ~22% of production code (~31k lines removed) and ~60% of runtime tables (47 → 19), while keeping every active safety and learning record.</span>
+            <button class="if-fn" data-term="deletion_budget" aria-label="About deletion budget">i</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="section-block" id="sec-tradeoffs">
+        <div class="section-kicker">
+          <span class="section-num">02</span>
+          <h2 class="section-title">What You Lose &amp; Sunk-Cost Check</h2>
+          <span class="section-tag">Honest downside · /buy-in</span>
+        </div>
+
+        <div class="cmp-wrap">
+          <div class="cmp-header">
+            <h3 class="cmp-title">The Honest Downside: What You Give Up &amp; What Could Go Wrong</h3>
+            <div class="cmp-lead">Per /buy-in: if knowing every risk would change your mind, you deserve to see it upfront.</div>
+          </div>
+          <div class="cmp-grid">
+            <div class="cmp-card">
+              <div class="cmp-card-top">
+                <span class="cmp-card-badge">Trade-offs</span>
+                <h4 class="cmp-card-title">What you actually give up</h4>
+                <p class="cmp-card-body">Simplifying means saying real goodbyes, not just renaming things.</p>
+              </div>
+              <ul class="cmp-kv-list">
+                <li class="cmp-kv"><span class="cmp-kv-label">In-browser launcher</span><span class="cmp-kv-value">Work kicks off in terminal chats (where 97% already runs), with Turn showing live status.</span></li>
+                <li class="cmp-kv"><span class="cmp-kv-label">Custom Ideas / Epics UI</span><span class="cmp-kv-value">Parking the bespoke screens coded this week instead of polishing them solo.</span></li>
+                <li class="cmp-kv"><span class="cmp-kv-label">Total format control</span><span class="cmp-kv-value">Adapting to OpenSpec or spec-kit conventions (mitigated by pinning + Markdown fallback).</span></li>
+              </ul>
+            </div>
+            <div class="cmp-card">
+              <div class="cmp-card-top">
+                <span class="cmp-card-badge">Not free</span>
+                <h4 class="cmp-card-title">Real cost &amp; waiting time</h4>
+                <p class="cmp-card-body">The payoff is staged — you don't get the Goal-folded dashboard on Day 1.</p>
+              </div>
+              <ul class="cmp-kv-list">
+                <li class="cmp-kv"><span class="cmp-kv-label">Upfront credit spend</span><span class="cmp-kv-value">Est. 6,050–8,500 credits across 4 waves. Wave A alone is ~650–900 credits.</span></li>
+                <li class="cmp-kv"><span class="cmp-kv-label">Calendar wait</span><span class="cmp-kv-value">Fast load Days 1–3 (Wave A); cleaner reviews Weeks 1–2; Goal view Week 4.</span></li>
+                <li class="cmp-kv"><span class="cmp-kv-label">Post-ban unit cost</span><span class="cmp-kv-value">1-reviewer mode only activates if a 20-case replay proves <button class="if-term" data-term="recall_gate">≥85% recall</button>.</span></li>
+              </ul>
+            </div>
+            <div class="cmp-card">
+              <div class="cmp-card-top">
+                <span class="cmp-card-badge">Mitigated, not zero</span>
+                <h4 class="cmp-card-title">Technical &amp; adoption risks</h4>
+                <p class="cmp-card-body">Three real failure modes with explicit exits designed upfront.</p>
+              </div>
+              <ul class="cmp-kv-list">
+                <li class="cmp-kv"><span class="cmp-kv-label">Non-git music folders</span><span class="cmp-kv-value">If both tools fail the 30-min Wave A test, fall back to superpowers + plain Markdown.</span></li>
+                <li class="cmp-kv"><span class="cmp-kv-label">Empty Goal graph Day 1</span><span class="cmp-kv-value">Wave D auto-proposes links for all 78 open items and shows unlinked items openly.</span></li>
+                <li class="cmp-kv"><span class="cmp-kv-label">Rollback safety</span><span class="cmp-kv-value">Additive columns only; dropped tables backed up individually so newer history survives.</span></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <article class="narrative-card" id="blk-sunkcost">
+          <div>
+            <div class="narrative-head">
+              <span aria-hidden="true">🪞</span>
+              <h3 class="narrative-title">Calling out your sunk-cost groove — in BOTH directions</h3>
+            </div>
+            <p class="narrative-body">
+              Sunk-cost gravity pulls from two opposite directions right now: <strong>(1)</strong> holding onto 141k lines of solo runtime and freshly coded Ideas/Epics screens just because you already paid for them; and <strong>(2)</strong> spending another 4 weeks and ~7,500 credits polishing the machine instead of shipping music and creative projects. <strong>Wave A (1–3 days, ~650–900 credits)</strong> is sized as a circuit-breaker against both traps — immediate speed, cleared queue, local superpowers linked, and a 30-minute live tool test so you can stop right there or continue on fresh evidence.
+            </p>
+          </div>
+          <div class="narrative-aside">
+            <div class="narrative-aside-kicker">Circuit-breaker design</div>
+            <ul>
+              <li><strong>~10%</strong> of full pivot credit cost</li>
+              <li><strong>1–3 days</strong> to live speed + spike proof</li>
+              <li><strong>Clean stop</strong> if external tools miss</li>
+            </ul>
+          </div>
+        </article>
+      </section>
+    </div>
+
+    <div class="pane-decisions" id="pane-decisions">
+      <div class="pane-bar">
+        <span>Your Decisions (Interactive)</span>
+        <span id="split-count">0 / 4 decided</span>
+      </div>
+
+      <div class="board-banner">
+        <div><strong>Executive Board mode:</strong> All 4 decisions &amp; 5 defaults are surfaced first. Supporting evidence &amp; trade-offs sit directly below.</div>
+        <button type="button" class="pg-btn is-on" id="accept-all-rec">Accept all 4 recommended</button>
+      </div>
+
+      <section class="section-block" id="sec-decisions">
+        <div class="section-kicker">
+          <span class="section-num">03</span>
+          <h2 class="section-title">Your 4 Decisions</h2>
+          <span class="section-tag">Only what needs your judgment</span>
+        </div>
+        <div class="q-grid" id="questions-mount"></div>
+      </section>
+
+      <section class="section-block" id="sec-defaults">
+        <div class="section-kicker">
+          <span class="section-num">04</span>
+          <h2 class="section-title">Defaults Already Decided</h2>
+          <span class="section-tag"><button class="if-term" data-term="stands_revisit">Stands / Revisit</button></span>
+        </div>
+        <div class="q-card is-answered" id="q-decided_engineering_defaults">
+          <div class="q-meta">
+            <span class="q-num">5 reversible defaults</span>
+            <span class="q-status" id="dfy-status">5 standing</span>
+          </div>
+          <p class="q-why">Backed by today's measurements and undo cleanly in under 2 minutes — leave on Stands or flip any to Revisit.</p>
+          <div class="dfy-list" id="dfy-mount"></div>
+        </div>
+      </section>
+
+      <details class="glossary-box" id="glossary">
+        <summary>
+          <span>Glossary &amp; Evidence Sources (auto-built from in-place help registry)</span>
+          <span style="font-family:var(--if-font-mono);font-size:11px;color:var(--if-text-muted);" id="glossary-count"></span>
+        </summary>
+        <dl class="glossary-grid" id="glossary-mount"></dl>
+      </details>
+    </div>
+  </main>
+</div>
+
+<div id="term-pop" role="dialog" aria-modal="false" aria-labelledby="pop-title" tabindex="-1" hidden>
+  <button class="pop-close" type="button" aria-label="Close definition">&times;</button>
+  <h2 class="pop-title" id="pop-title"></h2>
+  <p class="pop-def"></p>
+  <p class="pop-why"></p>
+  <p class="pop-src"></p>
+</div>
+
+<script>
+const LAYOUT_NOTES = {
+  'doc-toc':  '<strong>Doc + Collapsible TOC:</strong> Fluid wide canvas (up to 1760px) with unified aligned container edges, 2-column decision cards, and a tall sticky TOC you can collapse anytime with <strong>☰ TOC</strong>.',
+  'bento':    '<strong>Wide Bento Brief:</strong> Built for big monitors (up to 1860px) — 2-up decision card grid so you see all 4 decisions together, paired with full-width 3-column comparisons and narrative + audit sidebars.',
+  'split':    '<strong>Full-Bleed Split Workbench:</strong> Uses 100% of your screen width — pinned scrollable Evidence Brief on the left, live Decision Queue on the right, plus collapsible TOC.',
+  'stepper':  '<strong>Guided Stepper + Live Context Drawer:</strong> One focused decision at a time on a wide canvas, paired with a tabbed Context &amp; Evidence reference panel on the right. Zero isolated 0/0 wizard pages.',
+  'board':    '<strong>Executive Decision Board:</strong> Flips priority — all 4 decisions (2×2 grid) + 1-click "Accept all recommended" appear first, with full evidence &amp; trade-offs directly below.',
+  'baseline': '<strong>Before (Current 640px):</strong> Accurately reproduces the narrow 640px card container, 2+1 orphan comparison grid, right-aligned KV slivers, and orphaned bottom caption.'
+};
+
+const QUESTIONS = [
+  {
+    id: 'pivot_scope',
+    num: 'Decision 1 of 4',
+    why: 'Decides whether you buy a cheap 3-day test-and-relief step first, commit to the full 4-week cleanup now, or stop investing in Turn meta-work.',
+    label: 'How far should we go with this pivot right now?',
+    stakes: 'Wave A (~650–900 cr, 1–3 days) fixes the 6.3s load, clears 14 waiting items, links 10 local superpowers skills, and tests OpenSpec vs. spec-kit live. Full pivot commits ~6,050–8,500 cr over 4 weeks.',
+    rec: { value: 'wave_a_only', confidence: 'High confidence', because: 'Delivers immediate relief and proves whether a community tool fits your multi-folder music workspace for ~10% of full pivot cost.', risk: 'Folded Goal view and runtime cleanup wait until Wave A spike results.' },
+    options: [
+      { value: 'wave_a_only', label: 'Run Wave A only (Days 1–3, ~650–900 cr), then checkpoint', desc: 'Fast overview (<150 ms), clear 14 waiting items, link 10 local superpowers skills, and test OpenSpec vs. spec-kit live.' },
+      { value: 'full_pivot', label: 'Approve the full 4-wave pivot (~6,050–8,500 cr, ~4 weeks)', desc: 'Authorize Waves A–D end-to-end while honoring every wave kill-gate and rollback.' },
+      { value: 'no_pivot_merge_patch', label: 'No pivot — merge our parked review fix and keep Turn as-is', desc: 'Unparks the already-tested review context patch onto main and skips the pivot.' },
+      { value: 'pause_turn_meta', label: 'Pause Turn meta-work — clear stuck queue and return to music/projects', desc: 'Minimal unblock only; spend zero credits re-architecting Turn right now.' }
+    ]
+  },
+  {
+    id: 'solo_features_fate',
+    num: 'Decision 2 of 4',
+    why: 'Custom Ideas, Epics, and Automatic Observer screens are sitting at the finish line — deciding their fate upfront is the cleanest sunk-cost test.',
+    label: 'What should we do with the freshly coded Ideas, Epics, and Observer items?',
+    stakes: 'Parking Ideas & Epics until the Wave A spike (while reviewing only the small Observer safety filter) saves hundreds of Opus review credits on code likely replaced in 3 weeks.',
+    rec: { value: 'park_ideas_review_guard', confidence: 'Medium confidence', because: 'All three subsystems have zero live usage rows yet, and Ideas/Epics overlap ~80% with OpenSpec and spec-kit.', risk: 'You won\'t try custom Ideas/Epics right away unless Wave A rejects external tools.' },
+    options: [
+      { value: 'park_ideas_review_guard', label: 'Park Ideas & Epics pending Wave A spike; review only Observer safety filter', desc: 'Zero wasted review credits on likely-replaced features, without shipping unreviewed safety code.' },
+      { value: 'finish_all_three', label: 'Finish reviewing and accept all three so I can dogfood them now', desc: 'Spend review credits to land what\'s already coded; decide later whether to replace.' },
+      { value: 'supersede_now', label: 'Close all three as superseded by the pivot right away', desc: 'Clean cut immediately if you already want the external workflow layer.' }
+    ]
+  },
+  {
+    id: 'community_workflow_preference',
+    num: 'Decision 3 of 4',
+    why: 'Guides the Wave A tie-breaker and where you might eventually contribute upstream.',
+    label: 'If both tools pass our 30-minute test, which community would you rather attach to?',
+    stakes: 'OpenSpec (~82% fit) matches brownfield delta specs closest but Worksets is beta. GitHub spec-kit (~78% fit) has native Copilot CLI skills and an idea-kill funnel.',
+    rec: { value: 'prefer_openspec_fallback_speckit', confidence: 'Medium confidence', because: 'OpenSpec\'s read-only explore and incremental delta specs map closest to how you evolve Sound and Turn in place, with spec-kit as a rock-solid fallback.', risk: 'Beta Worksets can bring CLI changes unless versions are pinned.' },
+    options: [
+      { value: 'prefer_openspec_fallback_speckit', label: 'Prefer OpenSpec if it passes; fall back to GitHub spec-kit (or Markdown)', desc: 'Best day-1 brownfield & exploration fit (~82%); good spot to contribute a multi-folder PR.' },
+      { value: 'prefer_speckit_fallback_openspec', label: 'Prefer GitHub spec-kit if it passes; fall back to OpenSpec (or Markdown)', desc: 'Official GitHub maintenance, native Copilot CLI skills, and built-in idea-kill funnel (~78%).' },
+      { value: 'superpowers_markdown_only', label: 'Skip both — link local superpowers + simple Markdown spec folders', desc: 'Lightest possible weight and zero third-party CLI dependency.' }
+    ]
+  },
+  {
+    id: 'cleanup_appetite',
+    num: 'Decision 4 of 4',
+    why: 'Maintaining 141k lines of solo code (over half its sidecar tables empty/dormant) is why simple fixes keep colliding.',
+    label: 'If we continue past Wave A, how aggressively should we retire unused Turn machinery?',
+    stakes: 'Full gated cleanup retires the unused browser coding launcher (0.64% of submissions) and cuts ~22% of code & 60% of runtime tables — with an automatic abort gate if browser use reaches ≥5%.',
+    rec: { value: 'full_gated_cleanup', confidence: 'High confidence', because: '606 of 627 submissions ran in terminal chats vs. 4 in the browser launcher (and 9 of 10 browser merges were refused).', risk: 'If you later want push-button browser coding sessions, you\'d revert Wave C or add a small launcher back.' },
+    options: [
+      { value: 'full_gated_cleanup', label: 'Full gated cleanup (retire browser executor if <5% use; ~22% code & 60% table cut)', desc: 'Maximum long-term simplicity while keeping standing review, work-repo quarantine, budgets, and terminal visibility.' },
+      { value: 'conservative_cleanup', label: 'Conservative cleanup (drop only dead tables; keep browser launcher)', desc: 'Lower refactor risk; carries more runtime code.' },
+      { value: 'decide_after_wave_a', label: 'Don\'t lock this yet — revisit after Wave A results', desc: 'Keep Wave C options completely open until Wave A finishes.' }
+    ]
+  }
+];
+
+const DEFAULTS = [
+  { id: 'cherry_pick_wave1', title: 'Cherry-pick only the clean pieces of our parked review fix', desc: 'Keep commit hash checks, chunked diffs, schema snapshots, and grounded send-backs; drop +434 lines of transcript-parsing bloat.' },
+  { id: 'keep_reviewer_tools', title: 'Keep read-only repo tools and repro scripts for AI reviewers', desc: 'Live replay proved 92.8% of real defect catches read 4+ files or ran repro commands.' },
+  { id: 'link_local_superpowers', title: 'Link the 10 unlinked obra/superpowers skills already on your Mac', desc: 'Zero downloads; immediately enables TDD, structured plan execution, and verification-before-completion.' },
+  { id: 'speed_up_overview_first', title: 'Fix Turn\'s 6.3-second overview load time first in Wave A', desc: 'Target <150 ms via caching right away.' },
+  { id: 'protect_live_safety', title: 'Preserve work-repo quarantine, credit caps, outcome checks, and learning records', desc: 'Audit verified work-repo quarantine triggered 11 times since Dec 11 — none of these will be touched.' }
+];
+
+const CTX_TABS = {
+  week: `<h4>1. Opening Turn on Monday</h4><p>6.3s flat 78-item list (14 waiting on you) → <strong>&lt;150ms in Wave A</strong>; Goals &amp; Epics folded by default in Wave D.</p>
+         <h4>2. New music or tool idea</h4><p>No exploration→execution path today → <strong>10 local obra/superpowers skills</strong> linked immediately + 30-min OpenSpec vs. spec-kit live test.</p>
+         <h4>3. Less plumbing noise</h4><p>Pre-review commit-hash &amp; test gates + schema snapshots while keeping 93%-catch repro tools. Spend drops ~55–65k → ~26–34k (1-rev) or ~35–44k (2-rev).</p>`,
+  map:  `<h4>Plain-English Pivot Map</h4><ul>
+         <li><strong>Stays as-is:</strong> Unified personal queue, budgets, independent review daemon, work-repo quarantine.</li>
+         <li><strong>Reused (MIT):</strong> obra/superpowers + OpenSpec or spec-kit (or Markdown fallback).</li>
+         <li><strong>Thin glue:</strong> Goal/Epic graph, &lt;150ms cache, pre-review sanity gates.</li>
+         <li><strong>Retired:</strong> Browser launcher (0.64%), 28 dormant tables, 3.9k-line transcript policer (~22% LOC / 60% table cut).</li></ul>`,
+  risks:`<h4>Honest Trade-offs &amp; Sunk-Cost Check</h4><ul>
+         <li><strong>Give up:</strong> In-browser session launcher, bespoke Ideas/Epics UI, total spec format control.</li>
+         <li><strong>Cost:</strong> ~650–900 cr for Wave A (1–3 days); ~6,050–8,500 cr full 4 waves (~4 weeks).</li>
+         <li><strong>Two-way sunk-cost trap:</strong> Keeping 141k lines because you paid for them vs. spending 4 weeks polishing Turn instead of shipping music. Wave A circuit-breaks both.</li></ul>`
+};
+
+const TERMS = {
+  sunk_cost:       { label: 'Sunk-cost gravity', def: 'The pull to keep investing because you already spent time or credits, rather than because continuing is best from today.', why: 'Pulls two ways here: keeping 141k solo LOC vs. spending 4 more weeks polishing Turn.', basis: 'Concept', source: 'Turn Pivot Decision Brief', glossary: true },
+  audit_window:    { label: '14-day measurement window', def: 'Direct counts from Turn SQLite runtime tables covering Dec 1–14, 2026 (627 submissions).', why: 'Separates observed facts from forward projections (marked estimated).', basis: 'Measured', source: 'turn.db · Dec 1–14, 2026', glossary: true },
+  load_time:       { label: '6.3-second overview load', def: 'Median wall-clock latency of /turn/api/overview before caching.', why: 'Fastest day-1 quality-of-life win (<150 ms target in Wave A).', basis: 'Measured', source: '/turn/api/overview timing audit', glossary: true },
+  wave_a:          { label: 'Wave A (Days 1–3 circuit-breaker)', def: 'Bounded 1–3 day phase (~650–900 credits) fixing overview speed, clearing 14 stuck items, linking local superpowers, and running a 30-min OpenSpec vs. spec-kit spike.', why: 'Lets you stop after 3 days with immediate relief or continue on live evidence.', basis: 'Estimated', source: 'FINAL-PIVOT-DECISION-BRIEF.md', glossary: true },
+  superpowers:     { label: 'obra/superpowers', def: 'MIT collection (337k stars) of 10 execution skills (TDD, phased plans, parallel dispatch, verification) already cloned on your Mac.', why: 'Replaces solo workflow plumbing with zero new downloads.', basis: 'Measured', source: 'Local clone verified on disk', glossary: true },
+  openspec:        { label: 'Fission-AI / OpenSpec', def: 'MIT spec workflow (77k stars) with read-only explore, delta specs, and beta multi-repo Worksets.', why: 'Closest brownfield fit (~82%), pending 30-min non-git folder test.', basis: 'Derived', source: 'Prior-art fit matrix', glossary: true },
+  speckit:         { label: 'GitHub / spec-kit', def: 'Official GitHub MIT spec toolkit (155k stars) with idea-kill funnel and native Copilot CLI skills.', why: 'Primary fallback (~78% fit) if beta Worksets stumbles on non-git folders.', basis: 'Derived', source: 'Prior-art fit matrix', glossary: true },
+  repro_catch:     { label: '92.8% defect-catch rate', def: 'Share of real bugs caught in historical replay where the AI reviewer read 4+ files or ran a read-only repro script.', why: 'Proves read-only reviewer tools must stay.', basis: 'Measured', source: 'Historical replay (n=20)', glossary: true },
+  credit_math:     { label: 'Review spend projection', def: 'Estimated 2-week credit spend after pre-review gates & diff chunking (~55–65k → ~26–34k 1-rev or ~35–44k 2-rev).', why: 'Post-ban unit cost moved to Opus (~58 cr), so savings come from cutting wasted loops.', basis: 'Estimated', source: '14-day credit ledger', glossary: true },
+  work_quarantine: { label: 'Work-repo quarantine', def: 'Standing guard blocking employer-owned repos, paths, and data from entering personal Turn records.', why: 'Triggered 11 times since Dec 11 — strictly preserved.', basis: 'Measured', source: 'turn.db safety_events', glossary: true },
+  deletion_budget: { label: '22% code / 60% table reduction', def: 'Retiring ~31k lines of unused solo runtime and 28 dormant sidecar tables (47 → 19), gated on <5% browser-launcher use.', why: 'Less dormant surface area means fewer sideways regressions.', basis: 'Estimated', source: 'Usage Census (turn#794)', glossary: true },
+  recall_gate:     { label: '≥85% recall gate', def: 'Hard gate requiring 1-reviewer mode to catch ≥85% of bugs in a 20-case replay before enabling by default.', why: 'Prevents credit savings from degrading bug detection.', basis: 'Derived', source: 'Wave B kill-gate spec', glossary: true },
+  stands_revisit:  { label: 'Stands / Revisit toggle', def: 'Two-state control for agent-decided defaults: Stands ships automatically; Revisit pauses for discussion.', why: 'Prevents inverted-checkbox mistakes.', basis: 'Convention', source: 'intake-form SKILL.md', glossary: true }
+};
+
+const answers = {};
+const dfyState = Object.fromEntries(DEFAULTS.map(d => [d.id, 'stands']));
+let stepIdx = 0;
+
+function questionCardHtml(q, idPrefix = 'q-') {
+  const chosen = answers[q.id];
+  return `
+    <article class="q-card ${chosen ? 'is-answered' : ''}" id="${idPrefix}${q.id}" data-qid="${q.id}">
+      <div class="q-meta">
+        <span class="q-num">${q.num}</span>
+        <span class="q-status">${chosen ? 'Decided' : 'Open'}</span>
+      </div>
+      <div class="q-inner">
+        <div>
+          <p class="q-why">${q.why}</p>
+          <h3 class="q-label">${q.label}</h3>
+          <div class="q-stakes"><strong>What changes:</strong> ${q.stakes}</div>
+          <div class="rec-box">
+            <div class="rec-top">
+              <span class="rec-tag">Recommended</span>
+              <span class="rec-conf">${q.rec.confidence}</span>
+            </div>
+            <div>${q.rec.because}</div>
+            <div class="rec-risk"><strong>Trade-off if wrong:</strong> ${q.rec.risk}</div>
+          </div>
+        </div>
+        <div>
+          <div class="opt-list" role="radiogroup" aria-label="${q.label}">
+            ${q.options.map(o => `
+              <button type="button" class="opt-btn ${chosen === o.value ? 'selected' : ''}" data-q="${q.id}" data-v="${o.value}" aria-pressed="${chosen === o.value ? 'true' : 'false'}">
+                <span class="opt-dot" aria-hidden="true"></span>
+                <span class="opt-body">
+                  <span class="opt-title-row">
+                    <span class="opt-title">${o.label}</span>
+                    ${o.value === q.rec.value ? '<span class="opt-rec-pill">Recommended</span>' : ''}
+                  </span>
+                  <span class="opt-desc">${o.desc}</span>
+                </span>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      </div>
+    </article>
+  `;
+}
+
+function renderAllQuestions() {
+  document.getElementById('questions-mount').innerHTML = QUESTIONS.map(q => questionCardHtml(q, 'q-')).join('');
+  renderStepper();
+}
+
+function renderStepper() {
+  const q = QUESTIONS[stepIdx];
+  document.getElementById('stepper-card-mount').innerHTML = questionCardHtml(q, 'step-q-');
+  document.getElementById('step-dots').innerHTML = QUESTIONS.map((item, i) => `
+    <button type="button" class="step-dot-btn ${i === stepIdx ? 'active' : ''} ${answers[item.id] ? 'done' : ''}" data-step="${i}">
+      ${i + 1}. ${answers[item.id] ? '✓' : 'Open'}
+    </button>
+  `).join('');
+  document.getElementById('step-prev').disabled = stepIdx === 0;
+  document.getElementById('step-next').textContent = stepIdx === QUESTIONS.length - 1 ? 'Done ✓' : 'Next →';
+}
+
+function renderDefaults() {
+  document.getElementById('dfy-mount').innerHTML = DEFAULTS.map(d => `
+    <div class="dfy-row ${dfyState[d.id] === 'revisit' ? 'is-revisit' : ''}" id="dfy-${d.id}">
+      <div>
+        <div class="dfy-title">${d.title}</div>
+        <div class="dfy-desc">${d.desc}</div>
+      </div>
+      <div class="dfy-toggle" role="group" aria-label="${d.title}">
+        <button type="button" class="${dfyState[d.id] === 'stands' ? 'active-stands' : ''}" data-dfy="${d.id}" data-state="stands">Stands</button>
+        <button type="button" class="${dfyState[d.id] === 'revisit' ? 'active-revisit' : ''}" data-dfy="${d.id}" data-state="revisit">Revisit</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderGlossary() {
+  const entries = Object.values(TERMS).filter(t => t.glossary);
+  document.getElementById('glossary-count').textContent = `${entries.length} entries ▾`;
+  document.getElementById('glossary-mount').innerHTML = entries.map(t => `
+    <div class="glossary-item">
+      <dt>${t.label}</dt>
+      <dd>${t.def}<div class="glossary-basis">${t.basis} · ${t.source}</div></dd>
+    </div>
+  `).join('');
+}
+
+function updateCounts() {
+  const n = Object.keys(answers).length, total = QUESTIONS.length;
+  const rev = Object.values(dfyState).filter(v => v === 'revisit').length;
+  const st = DEFAULTS.length - rev;
+  document.getElementById('live-count').textContent = `${n} / ${total} decided` + (rev ? ` · ${rev} revisit` : '');
+  document.getElementById('rail-count').textContent = `${n} / ${total}`;
+  document.getElementById('rail-q4').textContent = `${n}/${total}`;
+  document.getElementById('split-count').textContent = `${n} / ${total} decided`;
+  document.getElementById('rail-fill').style.width = `${Math.round((n / total) * 100)}%`;
+  document.getElementById('dfy-status').textContent = rev ? `${st} standing · ${rev} revisit` : `${st} standing`;
+  QUESTIONS.forEach(q => {
+    const nav = document.querySelector(`.toc-link[data-nav="${q.id}"]`);
+    if (nav) nav.classList.toggle('is-done', Boolean(answers[q.id]));
+  });
+}
+
+renderAllQuestions();
+renderDefaults();
+renderGlossary();
+document.getElementById('ctx-body').innerHTML = CTX_TABS.week;
+updateCounts();
+
+function setToc(open) {
+  document.documentElement.dataset.toc = open ? 'open' : 'closed';
+  document.getElementById('ctrl-toc').classList.toggle('is-on', open);
+}
+document.getElementById('ctrl-toc').addEventListener('click', () => setToc(document.documentElement.dataset.toc !== 'open'));
+document.getElementById('toc-hide-btn').addEventListener('click', () => setToc(false));
+
+document.addEventListener('click', ev => {
+  const opt = ev.target.closest('.opt-btn');
+  if (opt) { answers[opt.dataset.q] = opt.dataset.v; renderAllQuestions(); updateCounts(); return; }
+  const dfy = ev.target.closest('[data-dfy]');
+  if (dfy) { dfyState[dfy.dataset.dfy] = dfy.dataset.state; renderDefaults(); updateCounts(); return; }
+  const lay = ev.target.closest('#ctrl-layout button');
+  if (lay) {
+    const v = lay.dataset.val;
+    document.documentElement.dataset.layout = v;
+    document.querySelectorAll('#ctrl-layout button').forEach(b => b.classList.toggle('active', b === lay));
+    document.getElementById('layout-explainer').innerHTML = LAYOUT_NOTES[v];
+    return;
+  }
+  const dot = ev.target.closest('[data-step]');
+  if (dot) { stepIdx = Number(dot.dataset.step); renderStepper(); return; }
+  const tab = ev.target.closest('#ctx-tabs button');
+  if (tab) {
+    document.querySelectorAll('#ctx-tabs button').forEach(b => b.classList.toggle('active', b === tab));
+    document.getElementById('ctx-body').innerHTML = CTX_TABS[tab.dataset.tab];
+    return;
+  }
+});
+
+document.getElementById('step-prev').addEventListener('click', () => { if (stepIdx > 0) { stepIdx--; renderStepper(); } });
+document.getElementById('step-next').addEventListener('click', () => { if (stepIdx < QUESTIONS.length - 1) { stepIdx++; renderStepper(); } });
+document.getElementById('accept-all-rec').addEventListener('click', () => {
+  QUESTIONS.forEach(q => { answers[q.id] = q.rec.value; });
+  renderAllQuestions();
+  updateCounts();
+});
+
+document.getElementById('ctrl-skin').addEventListener('change', e => { document.documentElement.dataset.skin = e.target.value; });
+document.getElementById('ctrl-font').addEventListener('change', e => { document.documentElement.dataset.font = e.target.value; });
+document.getElementById('ctrl-mode').addEventListener('click', () => {
+  const html = document.documentElement;
+  const next = html.dataset.mode === 'light' ? 'dark' : 'light';
+  html.dataset.mode = next;
+  document.getElementById('mode-text').textContent = next === 'light' ? 'Dark' : 'Light';
+});
+const diagPanel = document.getElementById('diag-panel'), diagBtn = document.getElementById('ctrl-diag');
+function setDiag(open) { diagPanel.hidden = !open; diagBtn.classList.toggle('is-on', open); diagBtn.setAttribute('aria-expanded', open ? 'true' : 'false'); }
+diagBtn.addEventListener('click', () => setDiag(diagPanel.hidden));
+document.getElementById('diag-close').addEventListener('click', () => setDiag(false));
+
+(function () {
+  const pop = document.getElementById('term-pop');
+  const elTitle = pop.querySelector('.pop-title'), elDef = pop.querySelector('.pop-def'), elWhy = pop.querySelector('.pop-why'), elSrc = pop.querySelector('.pop-src');
+  let active = null;
+  document.querySelectorAll('[data-term]').forEach(el => {
+    el.setAttribute('aria-haspopup', 'dialog');
+    el.setAttribute('aria-controls', 'term-pop');
+    el.setAttribute('aria-expanded', 'false');
+  });
+  function place(trigger) {
+    const r = trigger.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
+    const left = Math.max(10, Math.min(r.left, window.innerWidth - w - 10));
+    let top = r.bottom + 8;
+    if (top + h > window.innerHeight - 10 && r.top - h - 8 > 10) top = r.top - h - 8;
+    pop.style.left = (left + window.scrollX) + 'px';
+    pop.style.top  = (top  + window.scrollY) + 'px';
+  }
+  function open(trigger) {
+    const t = TERMS[trigger.dataset.term];
+    if (!t) return;
+    if (active) active.setAttribute('aria-expanded', 'false');
+    active = trigger;
+    elTitle.textContent = t.label;
+    elDef.textContent = t.def;
+    elWhy.textContent = t.why || '';
+    elWhy.hidden = !t.why;
+    elSrc.textContent = [t.basis, t.source && 'Source: ' + t.source].filter(Boolean).join(' · ');
+    pop.hidden = false;
+    place(trigger);
+    trigger.setAttribute('aria-expanded', 'true');
+    pop.focus();
+  }
+  function close(returnFocus) {
+    if (!active) return;
+    const el = active;
+    pop.hidden = true;
+    el.setAttribute('aria-expanded', 'false');
+    active = null;
+    if (returnFocus) el.focus();
+  }
+  document.addEventListener('click', ev => {
+    const trig = ev.target.closest('[data-term]');
+    if (trig) { ev.preventDefault(); if (trig === active) close(true); else open(trig); return; }
+    if (ev.target.closest('#term-pop .pop-close')) { close(true); return; }
+    if (active && !pop.contains(ev.target)) close(false);
+  });
+  document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && active) close(true); });
+  window.addEventListener('resize', () => { if (active) place(active); });
+})();
+</script>
+</body>
+</html>

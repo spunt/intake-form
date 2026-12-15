@@ -37,6 +37,12 @@ export async function validateTheme(theme) {
   if ('preset' in theme && !props.preset.enum.includes(theme.preset)) {
     errors.push(`theme.preset: expected one of ${props.preset.enum.join('|')}, got ${JSON.stringify(theme.preset)}`);
   }
+  if ('mode' in theme && !props.mode.enum.includes(theme.mode)) {
+    errors.push(`theme.mode: expected one of ${props.mode.enum.join('|')}, got ${JSON.stringify(theme.mode)}`);
+  }
+  if ('font' in theme && !props.font.enum.includes(theme.font)) {
+    errors.push(`theme.font: expected one of ${props.font.enum.join('|')}, got ${JSON.stringify(theme.font)}`);
+  }
   if ('hue' in theme) {
     const v = theme.hue;
     if (typeof v !== 'number' || !Number.isFinite(v) || v < 0 || v > 360) {

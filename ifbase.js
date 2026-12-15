@@ -23,12 +23,67 @@
   var SECTION_NAMES = ['Review'];
   var STEPS = [];          // flattened [{section, sectionIdx, question}] — drives the TOC
   var SPEC = null;
+  var feedbackConfig = null; // Ephemeral #fc= bridge config; never leaked to window/SPEC/localStorage
+  var fcSubmitting = false;
+  var fcStatusElements = [];
 
   // Expose for inline handlers in template + custom export functions.
   window.state = state;
   window.checkboxSets = checkboxSets;
   window.skipped = skipped;
   window.flags = flags;
+
+  // ── Ephemeral feedback-surface/v1 credential ingestion ──
+  function decodeBase64UrlUtf8(b64u) {
+    if (typeof b64u !== 'string' || !b64u) return null;
+    var b64 = b64u.replace(/-/g, '+').replace(/_/g, '/');
+    while (b64.length % 4) b64 += '=';
+    var bin = atob(b64);
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    if (typeof TextDecoder !== 'undefined') {
+      return new TextDecoder('utf-8').decode(bytes);
+    }
+    var pct = '';
+    for (var j = 0; j < bytes.length; j++) {
+      pct += '%' + (bytes[j] < 16 ? '0' : '') + bytes[j].toString(16);
+    }
+    return decodeURIComponent(pct);
+  }
+
+  function ingestFeedbackConfig() {
+    if (typeof window === 'undefined' || !window.location) return null;
+    var hash = typeof window.location.hash === 'string' ? window.location.hash : '';
+    if (!hash) return null;
+    var m = hash.match(/^#(?:.*&)?fc=([^&]+)/);
+    if (!m) return null;
+    var encoded = m[1];
+    try {
+      if (window.history && typeof window.history.replaceState === 'function') {
+        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      }
+    } catch (_) {}
+    try {
+      var jsonText = decodeBase64UrlUtf8(encoded);
+      if (!jsonText) return null;
+      var parsed = JSON.parse(jsonText);
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+      var respondUrl = typeof parsed.respond_url === 'string' ? parsed.respond_url.trim() : '';
+      var token = typeof parsed.token === 'string' ? parsed.token : '';
+      if (!/^https?:\/\/\S+$/i.test(respondUrl) || !token) return null;
+      return {
+        respond_url: respondUrl,
+        token: token,
+        request_entry_id: parsed.request_entry_id !== undefined ? parsed.request_entry_id : null,
+        item_ref: (typeof parsed.item_ref === 'string' && parsed.item_ref.trim()) ? parsed.item_ref.trim() : null,
+        default_action: (typeof parsed.default_action === 'string' && parsed.default_action.trim()) ? parsed.default_action.trim() : 'decision'
+      };
+    } catch (_) {
+      return null;
+    }
+  }
+
+  feedbackConfig = ingestFeedbackConfig();
 
   // Skip reasons. The distinction matters: "not applicable" and "don't know" are
   // different signals to the consuming agent, and collapsing them loses information.
@@ -190,23 +245,69 @@
     return { props: props, dataset: dataset, warns: warns };
   }
 
-  function applyTheme(spec) {
-    if (!spec || !spec.theme) return;
-    var result = themeToCSSProps(spec.theme);
-    var root = document.documentElement;
-    Object.keys(result.props).forEach(function (k) { root.style.setProperty(k, result.props[k]); });
-    Object.keys(result.dataset).forEach(function (k) { root.dataset[k] = result.dataset[k]; });
-    result.warns.forEach(function (w) { console.warn('intake-form theme:', w); });
+  var PREFS_KEY = 'intake_form_prefs_v1';
+  function loadPrefs() {
+    try { return JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') || {}; }
+    catch (_) { return {}; }
+  }
+  function savePrefs(patch) {
+    try {
+      var cur = loadPrefs();
+      Object.keys(patch).forEach(function (k) {
+        if (patch[k] == null) delete cur[k]; else cur[k] = patch[k];
+      });
+      localStorage.setItem(PREFS_KEY, JSON.stringify(cur));
+    } catch (_) {}
   }
 
-  // ── Theme switcher ──
+  function applyTheme(spec) {
+    var root = document.documentElement;
+    if (spec && spec.theme) {
+      var result = themeToCSSProps(spec.theme);
+      Object.keys(result.props).forEach(function (k) { root.style.setProperty(k, result.props[k]); });
+      Object.keys(result.dataset).forEach(function (k) { root.dataset[k] = result.dataset[k]; });
+      if (spec.theme.mode === 'light' || spec.theme.mode === 'dark') root.dataset.mode = spec.theme.mode;
+      if (spec.theme.font) root.dataset.font = String(spec.theme.font);
+      result.warns.forEach(function (w) { console.warn('intake-form theme:', w); });
+    }
+    var prefs = loadPrefs();
+    if (prefs.mode === 'light' || prefs.mode === 'dark') root.dataset.mode = prefs.mode;
+    if (prefs.font) root.dataset.font = prefs.font;
+    if (prefs.toc === 'closed') root.dataset.toc = 'closed';
+  }
+
+  // ── Settings popover (Appearance + Skin + Typeface) ──
   var THEME_PRESETS = [
+    { value: 'slate',     label: 'Slate' },
+    { value: 'paper',     label: 'Paper' },
+    { value: 'studio',    label: 'Studio' },
+    { value: 'copper',    label: 'Copper' },
+    { value: 'nordic',    label: 'Nordic' },
     { value: 'default',   label: 'Default' },
     { value: 'editorial', label: 'Editorial' },
-    { value: 'terminal',  label: 'Terminal' },
     { value: 'kraft',     label: 'Kraft' },
-    { value: 'studio',    label: 'Studio' }
+    { value: 'terminal',  label: 'Terminal' }
   ];
+
+  var FONT_PAIRINGS = [
+    { value: 'inter',     label: 'Inter (Clean UI)' },
+    { value: 'jakarta',   label: 'Plus Jakarta + Inter' },
+    { value: 'editorial', label: 'Newsreader Serif + Inter' },
+    { value: 'plex',      label: 'IBM Plex Sans' },
+    { value: 'system',    label: 'Apple System Native' }
+  ];
+
+  function setTocOpen(open) {
+    var root = document.documentElement;
+    if (open) delete root.dataset.toc;
+    else root.dataset.toc = 'closed';
+    var btn = document.getElementById('toc-toggle-btn');
+    if (btn) {
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      btn.classList.toggle('is-open', open);
+    }
+    savePrefs({ toc: open ? 'open' : 'closed' });
+  }
 
   function buildThemeMenu() {
     var wrap = document.createElement('div');
@@ -217,14 +318,49 @@
     btn.className = 'theme-menu-btn';
     btn.setAttribute('aria-haspopup', 'true');
     btn.setAttribute('aria-expanded', 'false');
-    btn.setAttribute('aria-label', 'Switch theme');
-    btn.innerHTML = '<span class="theme-menu-icon" aria-hidden="true"></span>Theme';
+    btn.setAttribute('aria-label', 'Display settings: appearance, skin, and typeface');
+    btn.innerHTML = '<span class="theme-menu-icon" aria-hidden="true"></span>Settings';
     wrap.appendChild(btn);
 
     var dropdown = document.createElement('div');
     dropdown.className = 'theme-menu-dropdown';
     dropdown.setAttribute('role', 'menu');
 
+    // 1. Appearance (Light / Dark)
+    var modeGroup = document.createElement('div');
+    modeGroup.className = 'settings-group';
+    var modeLbl = document.createElement('div');
+    modeLbl.className = 'settings-label';
+    modeLbl.textContent = 'Appearance';
+    modeGroup.appendChild(modeLbl);
+    var modeRow = document.createElement('div');
+    modeRow.className = 'settings-mode-row';
+    ['light', 'dark'].forEach(function (m) {
+      var mb = document.createElement('button');
+      mb.type = 'button';
+      mb.className = 'settings-mode-btn';
+      mb.dataset.mode = m;
+      mb.textContent = m === 'light' ? '☀ Light' : '◐ Dark';
+      mb.addEventListener('click', function () {
+        if (m === 'dark') document.documentElement.dataset.mode = 'dark';
+        else delete document.documentElement.dataset.mode;
+        savePrefs({ mode: m });
+        syncMenuState();
+      });
+      modeRow.appendChild(mb);
+    });
+    modeGroup.appendChild(modeRow);
+    dropdown.appendChild(modeGroup);
+
+    // 2. Skin presets
+    var skinGroup = document.createElement('div');
+    skinGroup.className = 'settings-group';
+    var skinLbl = document.createElement('div');
+    skinLbl.className = 'settings-label';
+    skinLbl.textContent = 'Skin';
+    skinGroup.appendChild(skinLbl);
+    var skinGrid = document.createElement('div');
+    skinGrid.className = 'settings-skin-grid';
     THEME_PRESETS.forEach(function (preset) {
       var item = document.createElement('button');
       item.type = 'button';
@@ -238,19 +374,55 @@
       item.appendChild(document.createTextNode(preset.label));
       item.addEventListener('click', function () {
         switchPreset(preset.value);
-        closeMenu();
+        syncMenuState();
       });
-      dropdown.appendChild(item);
+      skinGrid.appendChild(item);
     });
+    skinGroup.appendChild(skinGrid);
+    dropdown.appendChild(skinGroup);
+
+    // 3. Typeface pairing
+    var fontGroup = document.createElement('div');
+    fontGroup.className = 'settings-group';
+    var fontLbl = document.createElement('div');
+    fontLbl.className = 'settings-label';
+    fontLbl.textContent = 'Typeface';
+    fontGroup.appendChild(fontLbl);
+    var fontSel = document.createElement('select');
+    fontSel.className = 'settings-font-select';
+    fontSel.setAttribute('aria-label', 'Typeface pairing');
+    FONT_PAIRINGS.forEach(function (fp) {
+      var opt = document.createElement('option');
+      opt.value = fp.value;
+      opt.textContent = fp.label;
+      fontSel.appendChild(opt);
+    });
+    fontSel.addEventListener('change', function () {
+      document.documentElement.dataset.font = fontSel.value;
+      savePrefs({ font: fontSel.value });
+    });
+    fontGroup.appendChild(fontSel);
+    dropdown.appendChild(fontGroup);
+
     wrap.appendChild(dropdown);
+
+    function syncMenuState() {
+      var root = document.documentElement;
+      var currentTheme = root.dataset.theme || 'default';
+      var currentMode = root.dataset.mode === 'dark' ? 'dark' : 'light';
+      dropdown.querySelectorAll('.theme-menu-item').forEach(function (el) {
+        el.classList.toggle('active', el.dataset.preset === currentTheme);
+      });
+      dropdown.querySelectorAll('.settings-mode-btn').forEach(function (el) {
+        el.classList.toggle('active', el.dataset.mode === currentMode);
+      });
+      fontSel.value = root.dataset.font || 'system';
+    }
 
     function openMenu() {
       wrap.classList.add('open');
       btn.setAttribute('aria-expanded', 'true');
-      var current = document.documentElement.dataset.theme || 'default';
-      dropdown.querySelectorAll('.theme-menu-item').forEach(function (el) {
-        el.classList.toggle('active', el.dataset.preset === current);
-      });
+      syncMenuState();
     }
     function closeMenu() {
       wrap.classList.remove('open');
@@ -276,6 +448,7 @@
 
   // ── Top-level renderer ──
   function renderForm(spec) {
+    fcStatusElements = [];
     document.getElementById('title-slot').textContent = spec.title || 'Intake';
     document.getElementById('topbar-title-slot').textContent = spec.title || '';
     document.getElementById('heading-slot').textContent = spec.heading || '';
@@ -294,6 +467,21 @@
       var actions = document.createElement('div');
       actions.className = 'topbar-actions';
       topbar.insertBefore(actions, toggle);
+
+      var tocInitiallyOpen = document.documentElement.dataset.toc !== 'closed';
+      var tocBtn = document.createElement('button');
+      tocBtn.type = 'button';
+      tocBtn.className = 'topbar-btn' + (tocInitiallyOpen ? ' is-open' : '');
+      tocBtn.id = 'toc-toggle-btn';
+      tocBtn.setAttribute('aria-expanded', tocInitiallyOpen ? 'true' : 'false');
+      tocBtn.setAttribute('aria-label', 'Toggle table of contents sidebar');
+      tocBtn.innerHTML = '<span aria-hidden="true">☰</span>'
+        + '<span class="topbar-btn-label">TOC</span>';
+      tocBtn.addEventListener('click', function () {
+        setTocOpen(document.documentElement.dataset.toc === 'closed');
+      });
+      actions.appendChild(tocBtn);
+
       actions.appendChild(toggle);
 
       var critiqueBtn = document.createElement('button');
@@ -1171,6 +1359,12 @@
       title.textContent = q.title;
       fig.appendChild(title);
     }
+    if (q.lead) {
+      var lead = document.createElement('div');
+      lead.className = 'data-table-lead';
+      lead.textContent = q.lead;
+      fig.appendChild(lead);
+    }
     var cols = Array.isArray(q.columns) ? q.columns : [];
     var rows = Array.isArray(q.rows) ? q.rows : [];
     var scroll = document.createElement('div');
@@ -1234,10 +1428,11 @@
     scroll.appendChild(tbl);
     fig.appendChild(scroll);
 
-    if (q.caption) {
+    var tblFoot = q.footnote || q.caption;
+    if (tblFoot) {
       var cap = document.createElement('figcaption');
       cap.className = 'data-table-caption';
-      cap.textContent = q.caption;
+      cap.textContent = tblFoot;
       fig.appendChild(cap);
     }
     return fig;
@@ -1248,13 +1443,24 @@
     var wrap = document.createElement('div');
     wrap.className = 'comparison-block';
     wrap.setAttribute('role', 'region');
-    wrap.setAttribute('aria-label', q.title || q.caption || 'Comparison');
+    wrap.setAttribute('aria-label', q.title || q.lead || q.caption || 'Comparison');
 
-    if (q.title) {
-      var title = document.createElement('div');
-      title.className = 'comparison-title';
-      title.textContent = q.title;
-      wrap.appendChild(title);
+    if (q.title || q.lead) {
+      var cHead = document.createElement('div');
+      cHead.className = 'comparison-header';
+      if (q.title) {
+        var title = document.createElement('div');
+        title.className = 'comparison-title';
+        title.textContent = q.title;
+        cHead.appendChild(title);
+      }
+      if (q.lead) {
+        var lead = document.createElement('div');
+        lead.className = 'comparison-lead';
+        lead.textContent = q.lead;
+        cHead.appendChild(lead);
+      }
+      wrap.appendChild(cHead);
     }
 
     var grid = document.createElement('div');
@@ -1314,10 +1520,11 @@
     });
     wrap.appendChild(grid);
 
-    if (q.caption) {
+    var cmpFoot = q.footnote || q.caption;
+    if (cmpFoot) {
       var cap = document.createElement('div');
       cap.className = 'comparison-caption';
-      cap.textContent = q.caption;
+      cap.textContent = cmpFoot;
       wrap.appendChild(cap);
     }
     return wrap;
@@ -1937,14 +2144,26 @@
     aside.id = 'if-sidebar';
     aside.setAttribute('aria-label', 'Form contents');
 
+    var tocHead = document.createElement('div');
+    tocHead.className = 'toc-header';
+    var tocTitle = document.createElement('span');
+    tocTitle.className = 'toc-header-title';
+    tocTitle.textContent = 'Contents';
+    tocHead.appendChild(tocTitle);
+    var hideBtn = document.createElement('button');
+    hideBtn.type = 'button';
+    hideBtn.className = 'toc-hide-btn';
+    hideBtn.setAttribute('aria-label', 'Collapse table of contents');
+    hideBtn.textContent = '← Hide';
+    hideBtn.addEventListener('click', function () { setTocOpen(false); });
+    tocHead.appendChild(hideBtn);
+    aside.appendChild(tocHead);
+
     var nav = document.createElement('nav');
     nav.className = 'toc';
     nav.id = 'toc-body';
     aside.appendChild(nav);
 
-    // "Wrong questions?" and "Review & export" used to live in a sidebar footer here.
-    // They are global actions, not navigation, and the sidebar hides below 1100px —
-    // so they now sit in the sticky topbar, which is present at every width.
     return aside;
   }
 
@@ -2206,12 +2425,24 @@
   function buildSources(list, label) {
     var items = (list || []).filter(Boolean);
     if (!items.length) return null;
-    var wrap = document.createElement('div');
+    var collapsible = items.length >= 3;
+    var wrap = document.createElement(collapsible ? 'details' : 'div');
     wrap.className = 'sources';
-    var head = document.createElement('div');
-    head.className = 'sources-label';
-    head.textContent = label || 'Reference material';
-    wrap.appendChild(head);
+    if (collapsible) {
+      var sum = document.createElement('summary');
+      var sumLbl = document.createElement('span');
+      sumLbl.textContent = (label || 'Reference material') + ' (' + items.length + ')';
+      sum.appendChild(sumLbl);
+      var sumHint = document.createElement('span');
+      sumHint.textContent = 'Expand ▾';
+      sum.appendChild(sumHint);
+      wrap.appendChild(sum);
+    } else {
+      var head = document.createElement('div');
+      head.className = 'sources-label';
+      head.textContent = label || 'Reference material';
+      wrap.appendChild(head);
+    }
     var ul = document.createElement('ul');
     ul.className = 'sources-list';
     items.forEach(function (src) {
@@ -2360,6 +2591,153 @@
     return row;
   }
 
+  function fnv1aDualHex(str) {
+    var bytes;
+    if (typeof TextEncoder !== 'undefined') {
+      bytes = new TextEncoder().encode(str);
+    } else {
+      var utf8 = unescape(encodeURIComponent(str));
+      bytes = new Array(utf8.length);
+      for (var i = 0; i < utf8.length; i++) bytes[i] = utf8.charCodeAt(i);
+    }
+    var h1 = 0x811c9dc5;
+    var h2 = 0x9e3779b9;
+    for (var j = 0; j < bytes.length; j++) {
+      h1 ^= bytes[j];
+      h1 = Math.imul(h1, 0x01000193);
+      h2 ^= bytes[bytes.length - 1 - j];
+      h2 = Math.imul(h2, 0x01000193);
+    }
+    return 'fnv1a:'
+      + ('00000000' + (h1 >>> 0).toString(16)).slice(-8)
+      + ('00000000' + (h2 >>> 0).toString(16)).slice(-8);
+  }
+
+  function computeContentHash(text) {
+    var input = String(text || '');
+    if (typeof crypto !== 'undefined' && crypto.subtle && typeof crypto.subtle.digest === 'function' && typeof TextEncoder !== 'undefined') {
+      try {
+        var bytes = new TextEncoder().encode(input);
+        return crypto.subtle.digest('SHA-256', bytes).then(function (buf) {
+          var arr = new Uint8Array(buf);
+          var hex = '';
+          for (var i = 0; i < arr.length; i++) {
+            hex += (arr[i] < 16 ? '0' : '') + arr[i].toString(16);
+          }
+          return 'sha256:' + hex;
+        }).catch(function () {
+          return fnv1aDualHex(input);
+        });
+      } catch (_) {
+        return Promise.resolve(fnv1aDualHex(input));
+      }
+    }
+    return Promise.resolve(fnv1aDualHex(input));
+  }
+
+  function buildFormCritiqueText() {
+    var kinds = Array.isArray(formCritique.kinds) ? formCritique.kinds.filter(Boolean) : [];
+    var note = typeof formCritique.note === 'string' ? formCritique.note.trim() : '';
+    if (!kinds.length && !note) return '';
+    var parts = [];
+    if (kinds.length) {
+      parts.push(kinds.map(function (k) {
+        var m = CRITIQUE_KINDS.find(function (c) { return c.value === k; });
+        return m ? m.label : k;
+      }).join(' | '));
+    }
+    if (note) parts.push(note);
+    return parts.join('\n');
+  }
+
+  function setFeedbackSubmitStatus(kind, text, busy) {
+    fcSubmitting = !!busy;
+    fcStatusElements.forEach(function (entry) {
+      if (entry.submitBtn) entry.submitBtn.disabled = fcSubmitting;
+      if (entry.statusEl) {
+        entry.statusEl.className = 'fc-submit-status' + (kind ? ' is-' + kind : '') + (text ? ' visible' : '');
+        entry.statusEl.textContent = text || '';
+      }
+    });
+  }
+
+  function submitToFeedbackCore(textId) {
+    if (!feedbackConfig || fcSubmitting) return;
+    setFeedbackSubmitStatus('submitting', 'Submitting…', true);
+
+    var exportText = '';
+    try {
+      var ret = typeof window.buildExport === 'function' ? window.buildExport(textId) : buildExport(textId);
+      exportText = typeof ret === 'string'
+        ? ret
+        : ((document.getElementById(textId) && document.getElementById(textId).textContent) || '');
+    } catch (_) {
+      exportText = (document.getElementById(textId) && document.getElementById(textId).textContent) || '';
+    }
+
+    var formCritiqueText = buildFormCritiqueText();
+    var turnAction = formCritiqueText ? 'send_back' : (feedbackConfig.default_action || 'decision');
+    var structured = {
+      formId: (SPEC && SPEC.record && SPEC.record.id) || null,
+      state: state,
+      skipped: skipped,
+      flags: flags,
+      touched: touched,
+      formCritique: formCritiqueText
+    };
+
+    var hashInput = JSON.stringify({
+      request_entry_id: feedbackConfig.request_entry_id,
+      turn_action: turnAction,
+      summary: exportText,
+      structured: structured
+    });
+
+    computeContentHash(hashInput).then(function (contentHash) {
+      var body = {
+        protocol: 'feedback-surface/v1',
+        surface: 'intake-form',
+        schema_version: '1',
+        request_entry_id: feedbackConfig.request_entry_id,
+        idempotency_key: contentHash,
+        turn_action: turnAction,
+        summary: exportText,
+        structured: structured
+      };
+      return fetch(feedbackConfig.respond_url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Feedback-Token': feedbackConfig.token
+        },
+        body: JSON.stringify(body)
+      });
+    }).then(function (resp) {
+      if (!resp.ok) {
+        return resp.text().then(function (txt) {
+          var msg = 'HTTP ' + resp.status;
+          try {
+            var parsed = JSON.parse(txt);
+            if (parsed && (parsed.error || parsed.detail || parsed.message)) {
+              msg += ': ' + (parsed.error || parsed.detail || parsed.message);
+            }
+          } catch (_) {}
+          throw new Error(msg);
+        });
+      }
+      return resp.json().catch(function () { return {}; });
+    }).then(function (data) {
+      var msg = 'Submitted ✓';
+      if (data && data.decisions_path) {
+        msg += ' — ' + String(data.decisions_path);
+      }
+      setFeedbackSubmitStatus('success', msg, false);
+    }).catch(function (err) {
+      var detail = err && err.message ? ' (' + err.message + ')' : '';
+      setFeedbackSubmitStatus('error', 'Error — use Copy/Download below' + detail, false);
+    });
+  }
+
   function buildExportBox(textId, copyFbId) {
     var wrap = document.createElement('div');
     var box = document.createElement('div');
@@ -2374,17 +2752,54 @@
     var actions = document.createElement('div');
     actions.className = 'export-actions';
     actions.style.marginTop = '10px';
-    var btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'btn btn-primary';
-    btn.textContent = 'Copy Responses';
-    btn.onclick = function () { copyExport(textId, copyFbId); };
-    actions.appendChild(btn);
-    var fb = document.createElement('span');
-    fb.className = 'copy-feedback';
-    fb.id = copyFbId;
-    fb.textContent = 'Copied!';
-    actions.appendChild(fb);
+    if (feedbackConfig) {
+      var submitBtn = document.createElement('button');
+      submitBtn.type = 'button';
+      submitBtn.className = 'btn btn-primary fc-submit-btn';
+      submitBtn.appendChild(document.createTextNode('Submit to feedback-core'));
+      if (feedbackConfig.item_ref) {
+        var refSpan = document.createElement('span');
+        refSpan.className = 'fc-item-ref';
+        refSpan.textContent = feedbackConfig.item_ref;
+        submitBtn.appendChild(refSpan);
+        submitBtn.setAttribute('aria-label', 'Submit to feedback-core (' + feedbackConfig.item_ref + ')');
+      }
+      submitBtn.onclick = function () { submitToFeedbackCore(textId); };
+      actions.appendChild(submitBtn);
+
+      var copyBtn = document.createElement('button');
+      copyBtn.type = 'button';
+      copyBtn.className = 'btn btn-ghost';
+      copyBtn.textContent = 'Copy Responses';
+      copyBtn.onclick = function () { copyExport(textId, copyFbId); };
+      actions.appendChild(copyBtn);
+
+      var fb = document.createElement('span');
+      fb.className = 'copy-feedback';
+      fb.id = copyFbId;
+      fb.textContent = 'Copied!';
+      actions.appendChild(fb);
+
+      var statusPill = document.createElement('span');
+      statusPill.className = 'fc-submit-status';
+      statusPill.setAttribute('role', 'status');
+      statusPill.setAttribute('aria-live', 'polite');
+      actions.appendChild(statusPill);
+
+      fcStatusElements.push({ submitBtn: submitBtn, statusEl: statusPill });
+    } else {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn btn-primary';
+      btn.textContent = 'Copy Responses';
+      btn.onclick = function () { copyExport(textId, copyFbId); };
+      actions.appendChild(btn);
+      var fb = document.createElement('span');
+      fb.className = 'copy-feedback';
+      fb.id = copyFbId;
+      fb.textContent = 'Copied!';
+      actions.appendChild(fb);
+    }
     wrap.appendChild(actions);
     return wrap;
   }
@@ -2532,8 +2947,8 @@
   }
 
   function buildExport(boxId) {
-    var el = document.getElementById(boxId);
-    if (!el || !SPEC) return;
+    if (!SPEC) return '';
+    var el = boxId ? document.getElementById(boxId) : null;
     var lines = ['=== ' + (SPEC.exportTitle || 'INTAKE EXPORT') + ' ==='];
     // Set by tools/build.mjs when it registers the form, so tools/record.mjs can
     // match this export to its spec.
@@ -2658,7 +3073,9 @@
       lines.push("It files the answers in the project's .decisions/ and in the local");
       lines.push('intake-form record, so later forms do not re-ask what is decided.');
     }
-    el.textContent = lines.join('\n');
+    var out = lines.join('\n');
+    if (el) el.textContent = out;
+    return out;
   }
 
   function displayValue(q, forExport) {
